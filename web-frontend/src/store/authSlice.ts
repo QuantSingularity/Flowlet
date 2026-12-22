@@ -5,6 +5,7 @@ import {
 } from "@reduxjs/toolkit";
 import { ApiError, TokenManager } from "@/lib/api/client";
 import { authService } from "@/lib/api/authService";
+import { renewSession } from "@/lib/api/session";
 import type { AuthState, LoginCredentials, RegisterData, User } from "@/types";
 
 const initialState: AuthState = {
@@ -60,7 +61,8 @@ export const validateToken = createAsyncThunk(
   "auth/validateToken",
   async (_, { rejectWithValue }) => {
     try {
-      if (!authService.isAuthenticated()) {
+      // The access token lasts minutes; on a later visit, renew it with the refresh token.
+      if (!authService.isAuthenticated() && !(await renewSession())) {
         throw new Error("No valid token found");
       }
       const user = await authService.getCurrentUser();
@@ -97,6 +99,13 @@ const authSlice = createSlice({
     },
     setLoading: (state, action: PayloadAction<boolean>) => {
       state.isLoading = action.payload;
+    },
+    /** The session ended without a sign-out (it could not be renewed). */
+    sessionExpired: (state) => {
+      state.isAuthenticated = false;
+      state.isLoading = false;
+      state.user = null;
+      state.token = null;
     },
   },
   extraReducers: (builder) => {
@@ -182,5 +191,5 @@ const authSlice = createSlice({
   },
 });
 
-export const { clearError, updateUser, setLoading } = authSlice.actions;
+export const { clearError, updateUser, setLoading, sessionExpired } = authSlice.actions;
 export default authSlice.reducer;

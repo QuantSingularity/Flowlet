@@ -2,6 +2,7 @@
 // Sends the user's token, the selected organization and environment, and an
 // Idempotency-Key on money-moving requests. Money is always a decimal string.
 import { TokenManager } from "@/lib/api/client";
+import { endSession, renewSession } from "@/lib/api/session";
 
 const BASE = "/api/v2";
 const ORG_KEY = "flowlet_console_org";
@@ -71,6 +72,8 @@ type Options = {
   signal?: AbortSignal;
   /** Leave out the remembered workspace, e.g. to list the workspaces this user can open. */
   withoutOrg?: boolean;
+  /** Internal: this is the retry after renewing the session. */
+  retried?: boolean;
 };
 
 export async function v2<T = unknown>(path: string, opts: Options = {}): Promise<T> {
@@ -103,6 +106,11 @@ export async function v2<T = unknown>(path: string, opts: Options = {}): Promise
     } catch {
       data = null;
     }
+  }
+  if (resp.status === 401) {
+    // The access token lasts minutes; renew it once and retry before giving up.
+    if (!opts.retried && (await renewSession())) return v2<T>(path, { ...opts, retried: true });
+    endSession();
   }
   if (!resp.ok) {
     const err = (data as { error?: { code?: string; message?: string; details?: Record<string, unknown>; request_id?: string } })?.error;

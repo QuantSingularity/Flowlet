@@ -9,7 +9,8 @@ import {
 } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { safeNext } from "@/lib/api/session";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -50,6 +51,8 @@ const LoginScreen: React.FC = () => {
   const [demoBusy, setDemoBusy] = useState<string | null>(null);
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const next = safeNext(params.get("next"));
 
   const {
     register,
@@ -79,7 +82,7 @@ const LoginScreen: React.FC = () => {
     try {
       await dispatch(loginUser({ email: account.email, password: account.password })).unwrap();
       toast.success(`Signed in as ${account.label.toLowerCase()}`);
-      navigate("/app");
+      navigate(next);
     } catch (error: unknown) {
       setError("root", { message: typeof error === "string" ? error : "Demo sign-in failed" });
     } finally {
@@ -92,7 +95,7 @@ const LoginScreen: React.FC = () => {
     try {
       await dispatch(loginUser(data)).unwrap();
       toast.success("Welcome back!");
-      navigate("/app");
+      navigate(next);
     } catch (error: unknown) {
       setError("root", {
         message: typeof error === "string" ? error : "Login failed",

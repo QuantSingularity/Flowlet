@@ -2,6 +2,7 @@
 // authService - integrates with Flowlet Flask backend
 // ============================================================================
 import { apiClient, TokenManager } from "./client";
+import { renewSession } from "./session";
 import type { LoginCredentials, RegisterData, User } from "@/types";
 import { selection } from "@/console/api";
 
@@ -142,17 +143,8 @@ class AuthService {
   }
 
   async refreshToken(): Promise<string> {
-    const refresh = TokenManager.getRefreshToken();
-    if (!refresh) throw new Error("No refresh token");
-
-    const data = await apiClient.post<Record<string, unknown>>(
-      "/auth/refresh",
-      { refresh_token: refresh },
-      { skipAuth: true },
-    );
-    const newAccess = String(data.access_token ?? data.token ?? "");
-    TokenManager.setTokens(newAccess);
-    return newAccess;
+    if (!(await renewSession())) throw new Error("Session could not be renewed");
+    return TokenManager.getAccessToken() ?? "";
   }
 
   async requestPasswordReset(email: string): Promise<void> {
@@ -172,6 +164,11 @@ class AuthService {
       { token, new_password: newPassword },
       { skipAuth: true },
     );
+  }
+
+  /** A session exists that is valid now or can be renewed. */
+  hasSession(): boolean {
+    return this.isAuthenticated() || Boolean(TokenManager.getRefreshToken());
   }
 
   isAuthenticated(): boolean {

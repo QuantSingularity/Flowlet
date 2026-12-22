@@ -29,6 +29,7 @@ const Developers = lazy(() => import("@/console/screens/Developers"));
 const Organization = lazy(() => import("@/console/screens/Organization"));
 const System = lazy(() => import("@/console/screens/System"));
 import PublicRoute from "@/components/auth/PublicRoute";
+import SessionWatcher from "@/components/auth/SessionWatcher";
 import LoadingScreen from "@/components/layout/LoadingScreen";
 import OfflineIndicator from "@/components/layout/OfflineIndicator";
 import ForgotPasswordScreen from "@/components/pages/public/ForgotPasswordScreen";
@@ -51,6 +52,7 @@ const AppInner: React.FC = () => {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <Router>
+        <SessionWatcher />
         {!isOnline && <OfflineIndicator />}
 
         <Routes>
