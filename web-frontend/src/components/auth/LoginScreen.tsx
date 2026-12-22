@@ -56,8 +56,8 @@ const LoginScreen: React.FC = () => {
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      email: "demo@flowlet.com",
-      password: "demo123",
+      email: "",
+      password: "",
       rememberMe: false,
     },
   });
@@ -150,9 +150,9 @@ const LoginScreen: React.FC = () => {
           {/* Social proof */}
           <div className="flex items-center gap-6">
             {[
-              ["50K+", "Developers"],
-              ["$2B+", "Processed"],
-              ["99.99%", "Uptime"],
+              ["Double-entry", "Ledger"],
+              ["Idempotent", "Payments API"],
+              ["Explained", "Fraud decisions"],
             ].map(([val, label]) => (
               <div key={label}>
                 <p className="text-2xl font-bold text-white tabular-nums">
@@ -303,18 +303,6 @@ const LoginScreen: React.FC = () => {
               Create account
             </Link>
           </p>
-
-          {/* Demo hint */}
-          <div className="mt-6 rounded-xl border border-border/60 bg-secondary/40 px-4 py-3 text-center">
-            <p className="text-xs text-muted-foreground">
-              <span className="font-medium text-foreground">
-                Demo credentials
-              </span>
-              {" · "}
-              <span>demo@flowlet.com</span>
-              {" / demo123"}
-            </p>
-          </div>
         </div>
       </div>
     </div>

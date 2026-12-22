@@ -414,7 +414,7 @@ POST /api/v1/auth/2fa/regenerate
 
 ```bash
 # Development: Use HTTP not HTTPS
-API_URL=http://localhost:5000
+API_URL=http://localhost:8000
 
 # Production: Check certificate
 openssl s_client -connect api.flowlet.com:443
@@ -423,7 +423,7 @@ openssl s_client -connect api.flowlet.com:443
 sudo certbot --nginx -d api.flowlet.com
 
 # Or disable SSL verification (development only)
-# curl -k https://localhost:5000
+# curl -k https://localhost:8000
 ```
 
 ## Performance Issues

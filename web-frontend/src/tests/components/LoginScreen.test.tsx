@@ -34,9 +34,10 @@ describe("LoginScreen", () => {
     expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
   });
 
-  it("renders demo credentials", () => {
+  it("does not prefill or advertise credentials", () => {
     renderLogin();
-    expect(screen.getByText("demo@flowlet.com")).toBeInTheDocument();
+    expect(screen.queryByText("demo@flowlet.com")).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/email/i)).toHaveValue("");
   });
 
   it("toggles password visibility", async () => {

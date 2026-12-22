@@ -420,7 +420,7 @@ Create a new wallet for the authenticated user.
 **Example**:
 
 \```bash
-curl -X POST http://localhost:5000/api/v1/accounts/wallets \
+curl -X POST http://localhost:8000/api/v1/accounts/wallets \
 -H "Authorization: Bearer TOKEN" \
 -H "Content-Type: application/json" \
 -d '{"currency": "USD"}'

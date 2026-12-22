@@ -451,3 +451,6 @@ allure-report/
 *.tap
 *.junit.xml
 *.xunit.xml
+
+# Local SQLite databases (created at startup)
+code/backend/src/database/*.db

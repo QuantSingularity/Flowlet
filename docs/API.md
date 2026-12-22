@@ -22,7 +22,7 @@ Comprehensive REST API documentation for Flowlet's embedded finance platform.
 ## Base URL
 
 ```
-Development: http://localhost:5000/api/v1
+Development: http://localhost:8000/api/v1
 Production: https://api.flowlet.com/api/v1
 ```
 
@@ -125,7 +125,7 @@ Create a new user account.
 **Example Request**:
 
 ```bash
-curl -X POST http://localhost:5000/api/v1/auth/register \
+curl -X POST http://localhost:8000/api/v1/auth/register \
   -H "Content-Type: application/json" \
   -d '{
     "email": "user@example.com",
@@ -168,7 +168,7 @@ Authenticate and receive JWT token.
 **Example Request**:
 
 ```bash
-curl -X POST http://localhost:5000/api/v1/auth/login \
+curl -X POST http://localhost:8000/api/v1/auth/login \
   -H "Content-Type: application/json" \
   -d '{
     "email": "user@example.com",
@@ -234,7 +234,7 @@ Get all wallets for the authenticated user.
 **Example Request**:
 
 ```bash
-curl -X GET http://localhost:5000/api/v1/accounts \
+curl -X GET http://localhost:8000/api/v1/accounts \
   -H "Authorization: Bearer YOUR_TOKEN"
 ```
 
@@ -311,7 +311,7 @@ Create a new wallet for the user.
 **Example Request**:
 
 ```bash
-curl -X POST http://localhost:5000/api/v1/accounts/wallets \
+curl -X POST http://localhost:8000/api/v1/accounts/wallets \
   -H "Authorization: Bearer YOUR_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -339,7 +339,7 @@ Deposit funds into a wallet.
 **Example Request**:
 
 ```bash
-curl -X POST http://localhost:5000/api/v1/accounts/acc_123/deposit \
+curl -X POST http://localhost:8000/api/v1/accounts/acc_123/deposit \
   -H "Authorization: Bearer YOUR_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -389,7 +389,7 @@ Initiate a payment transaction.
 **Example Request**:
 
 ```bash
-curl -X POST http://localhost:5000/api/v1/payments \
+curl -X POST http://localhost:8000/api/v1/payments \
   -H "Authorization: Bearer YOUR_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -474,7 +474,7 @@ Create a new virtual or physical card.
 **Example Request**:
 
 ```bash
-curl -X POST http://localhost:5000/api/v1/cards \
+curl -X POST http://localhost:8000/api/v1/cards \
   -H "Authorization: Bearer YOUR_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -561,7 +561,7 @@ Submit identity verification documents.
 **Example Request**:
 
 ```bash
-curl -X POST http://localhost:5000/api/v1/kyc/submit \
+curl -X POST http://localhost:8000/api/v1/kyc/submit \
   -H "Authorization: Bearer YOUR_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{

@@ -60,8 +60,6 @@ const navigation: NavGroup[] = [
         icon: AlertTriangle,
         label: "Fraud Alerts",
         path: "/alerts",
-        badge: "3",
-        badgeVariant: "destructive",
       },
       { icon: Zap, label: "Fraud Detection", path: "/fraud-detection" },
     ],

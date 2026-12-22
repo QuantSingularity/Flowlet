@@ -166,7 +166,7 @@ docker compose up -d
 # Or run components individually:
 
 # Backend (from code/backend, venv active)
-python app.py                      # serves http://0.0.0.0:5000
+python run_server.py               # serves http://0.0.0.0:8000 (the dashboard proxies /api here)
 
 # Web dashboard (from web-frontend)
 npm run dev

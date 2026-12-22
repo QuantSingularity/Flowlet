@@ -398,10 +398,10 @@ kubectl apply -f services/
 make health
 
 # Manual health check
-curl http://localhost:5000/health
+curl http://localhost:8000/health
 
 # Check specific services
-curl http://localhost:5000/api/v1/monitoring/health
+curl http://localhost:8000/api/v1/monitoring/health
 ```
 
 ## Environment Management
@@ -453,10 +453,10 @@ tail -f logs/error.log
 
 ```bash
 # Prometheus metrics
-curl http://localhost:5000/metrics
+curl http://localhost:8000/metrics
 
 # Application metrics
-curl http://localhost:5000/api/v1/monitoring/metrics
+curl http://localhost:8000/api/v1/monitoring/metrics
 ```
 
 ## Security Commands

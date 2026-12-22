@@ -62,18 +62,18 @@ const features = [
 
 const benefits = [
   "KYC/AML Compliance Built-in",
-  "PCI-DSS Certified Infrastructure",
+  "Double-entry Ledger as Source of Truth",
   "Real-time Transaction Monitoring",
   "Advanced AI Fraud Detection",
   "Multi-factor Authentication",
-  "99.99% Uptime SLA",
+  "Sandbox and Live Environments",
 ];
 
 const stats = [
-  { label: "Transactions/day", value: "2M+" },
-  { label: "Countries supported", value: "150+" },
-  { label: "API uptime", value: "99.99%" },
-  { label: "Setup time", value: "< 1 day" },
+  { label: "Journal entries balance per currency", value: "Every one" },
+  { label: "Money-moving calls", value: "Idempotent" },
+  { label: "Fraud decisions", value: "Explained" },
+  { label: "Environments", value: "Sandbox + Live" },
 ];
 
 export default function HomePage() {
@@ -202,7 +202,7 @@ export default function HomePage() {
           className="mb-6 gap-1.5 px-3 py-1 text-xs font-medium"
         >
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-          Now in production · 200+ companies
+          Open source · Embedded finance platform
         </Badge>
         <h1 className="text-5xl md:text-6xl font-bold mb-6 tracking-tight leading-tight text-foreground">
           Embedded Finance
