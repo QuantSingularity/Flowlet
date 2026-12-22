@@ -102,3 +102,16 @@ def require(permission: str):
         return wrapper
 
     return decorator
+
+
+def authenticated(fn):
+    """Authenticate and resolve context without a specific permission."""
+
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        ctx = resolve_context()
+        g.ctx = ctx
+        return fn(ctx, *args, **kwargs)
+
+    wrapper.required_permission = None
+    return wrapper

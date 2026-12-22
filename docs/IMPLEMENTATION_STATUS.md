@@ -41,10 +41,10 @@ Test baseline: backend `pytest tests` 210 passed; frontend `vitest run`
 | Spec | Status |
 |---|---|
 | S0 Baseline and honesty | Done: DB untracked, fake credentials/stats/badge removed, docs added |
-| S1 Ledger | Pending |
-| S2 Payments and idempotency | Pending |
-| S3 Webhooks and reconciliation | Pending |
-| S4 Tenancy, roles, API keys, audit | Pending |
+| S1 Ledger | Done: journal + immutable postings, per-currency balance, projection verify (11 tests) |
+| S2 Payments and idempotency | Done: state machine, journal templates, review holds, refunds/reversals, Idempotency-Key, /api/v2 (21 tests). v1 payment endpoints unchanged and deprecated |
+| S3 Webhooks and reconciliation | Done: signed Stripe/sandbox webhooks, dedupe, out-of-order handling, reconciliation runs (7 tests). Stripe adapter untested against live Stripe |
+| S4 Tenancy, roles, API keys, audit | Done: orgs, memberships, 6 roles, scoped API keys, append-only audit, cross-tenant route matrix (6 tests) |
 | S5 Fraud decisions | Pending |
 | S6 Durable workflows | Pending |
 | S7 Developer platform | Pending |

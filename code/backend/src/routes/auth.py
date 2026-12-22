@@ -251,6 +251,10 @@ def register() -> object:
         )
         db.session.add(account)
         db.session.commit()
+        # Every user owns a personal organization for the /api/v2 platform.
+        from ..domain.tenancy.service import ensure_personal_org
+
+        ensure_personal_org(db.session, user)
         verification_token = token_manager.generate_verification_token(user.id, "email")
         audit_logger.log_event(
             event_type=AuditEventType.USER_REGISTRATION,
