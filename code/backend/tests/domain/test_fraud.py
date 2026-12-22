@@ -134,3 +134,42 @@ def test_fraud_api(api, app):
     assert stats["screened"] == 1 and stats["false_positives"] == 1
     trace = c.get(f"/payments/{dep['id']}/trace").get_json()
     assert trace["fraud_decision"]["score"] == 60
+
+
+class _StubAlert:
+    def __init__(self, score):
+        self.risk_score, self.model_version, self.explanation = score, "stub-1", ""
+        self.metadata = {"mode": "model"}
+
+
+class _StubFraud:
+    model_ready = True
+
+    def __init__(self, score, source):
+        self.score, self._last_training, self.seen = score, {"training_source": source}, []
+
+    def detect(self, txn, _ctx, record=False):
+        self.seen.append(txn)
+        return _StubAlert(self.score)
+
+
+def _ml_screen(monkeypatch, db, ctx, ledger, fraud):
+    import src.services.ml_gateway as gw
+
+    monkeypatch.setattr(gw, "ml_enabled", lambda: True)
+    monkeypatch.setattr(gw, "get_ml", lambda: type("ML", (), {"fraud": fraud})())
+    w = ledger.create_wallet(ctx, "EUR", "cust_ml")
+    svc = PaymentService(db.session, screener=DefaultScreener())
+    return svc.deposit(ctx, w.id, 250_000, "EUR")
+
+
+def test_model_gets_major_units_and_synthetic_model_cannot_block_alone(monkeypatch, db, ctx, ledger):
+    fraud = _StubFraud(0.99, "synthetic")
+    p = _ml_screen(monkeypatch, db, ctx, ledger, fraud)
+    assert fraud.seen[0]["amount"] == "2500.00"
+    assert p.status == "requires_review" and p.risk_score == 74
+
+
+def test_supplied_model_can_block(monkeypatch, db, ctx, ledger):
+    p = _ml_screen(monkeypatch, db, ctx, ledger, _StubFraud(0.99, "supplied"))
+    assert p.status == "failed" and p.failure_code == "FRAUD_BLOCKED"

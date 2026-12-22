@@ -15,10 +15,13 @@ from typing import List, Optional
 
 from sqlalchemy import func, select
 
+from ..money import from_minor
+
 logger = logging.getLogger(__name__)
 
 BLOCK_AT = 75
 REVIEW_AT = 40
+SYNTHETIC_MODEL_CAP = BLOCK_AT - 1
 
 
 def band_for(score: int) -> str:
@@ -174,7 +177,7 @@ class DefaultScreener(Screener):
             alert = service.detect({
                 "transaction_id": payment.id,
                 "user_id": f"{ctx.org_id}:{payment.source_wallet_id or payment.dest_wallet_id}",
-                "amount": str(payment.amount_minor),
+                "amount": from_minor(payment.amount_minor, payment.currency),
                 "currency": payment.currency,
                 "timestamp": datetime.now(timezone.utc).isoformat(),
                 "channel": payment.type,
@@ -183,7 +186,12 @@ class DefaultScreener(Screener):
             }, None, record=False)
             if (alert.metadata or {}).get("mode") != "model":
                 return None, None, None
-            return int(round(alert.risk_score * 100)), alert.model_version, alert.explanation
+            score = int(round(alert.risk_score * 100))
+            source = (getattr(service, "_last_training", None) or {}).get("training_source")
+            if source == "synthetic":
+                # A model that has only seen generated data may flag for review, never block alone.
+                score = min(score, SYNTHETIC_MODEL_CAP)
+            return score, alert.model_version, alert.explanation
         except Exception as exc:
             logger.warning("ML scoring unavailable, using rules only: %s", exc)
             return None, None, None
@@ -192,11 +200,11 @@ class DefaultScreener(Screener):
         started = time.perf_counter()
         signals = signals or {}
         feats = self.rules.features(session, ctx, payment, signals)
-        hits = self.rules.evaluate(feats)
+        hits = sorted(self.rules.evaluate(feats), key=lambda h: -h.points)
         rule_score = min(100, sum(h.points for h in hits))
         ml_score, version, _ = self._ml_score(ctx, payment, signals)
         score = max(rule_score, ml_score) if ml_score is not None else rule_score
-        reasons = [h.detail for h in sorted(hits, key=lambda h: -h.points)[:3]]
+        reasons = [h.detail for h in hits[:3]]
         explanation = "; ".join(reasons) if reasons else "No risk signals triggered"
         if ml_score is not None:
             explanation = f"Model score {ml_score}. " + explanation
