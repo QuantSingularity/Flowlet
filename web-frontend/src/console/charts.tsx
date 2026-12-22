@@ -53,13 +53,13 @@ export function PaymentsBars({ data }: { data: { date: string; ok: number; faile
         <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm" style={{ background: c.failed }} />Failed</span>
       </div>
       <ResponsiveContainer width="100%" height={200}>
-        <BarChart data={data} margin={{ top: 4, right: 4, left: -18, bottom: 0 }} barCategoryGap={4}>
+        <BarChart data={data} margin={{ top: 4, right: 4, left: -18, bottom: 0 }} barCategoryGap="18%">
           <CartesianGrid vertical={false} stroke={c.grid} />
           <XAxis dataKey="date" tickFormatter={shortDate} tick={{ fill: c.axis, fontSize: 11 }} axisLine={false} tickLine={false} minTickGap={24} />
           <YAxis allowDecimals={false} tick={{ fill: c.axis, fontSize: 11 }} axisLine={false} tickLine={false} />
           <Tooltip cursor={{ fill: c.grid, opacity: 0.5 }} content={<TooltipBox />} labelFormatter={shortDate} />
-          <Bar maxBarSize={36} dataKey="ok" name="Other outcomes" stackId="a" fill={c.primary} stroke={c.surface} strokeWidth={1} />
-          <Bar maxBarSize={36} dataKey="failed" name="Failed" stackId="a" fill={c.failed} stroke={c.surface} strokeWidth={1} radius={[3, 3, 0, 0]} />
+          <Bar maxBarSize={36} dataKey="ok" name="Other outcomes" stackId="a" fill={c.primary} />
+          <Bar maxBarSize={36} dataKey="failed" name="Failed" stackId="a" fill={c.failed} radius={[3, 3, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -100,13 +100,13 @@ export function FlagBars({ data }: { data: { date: string; review: number; block
         <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm" style={{ background: c.failed }} />Review or block</span>
       </div>
       <ResponsiveContainer width="100%" height={180}>
-        <BarChart data={rows} margin={{ top: 4, right: 4, left: -18, bottom: 0 }} barCategoryGap={4}>
+        <BarChart data={rows} margin={{ top: 4, right: 4, left: -18, bottom: 0 }} barCategoryGap="18%">
           <CartesianGrid vertical={false} stroke={c.grid} />
           <XAxis dataKey="date" tickFormatter={shortDate} tick={{ fill: c.axis, fontSize: 11 }} axisLine={false} tickLine={false} minTickGap={24} />
           <YAxis allowDecimals={false} tick={{ fill: c.axis, fontSize: 11 }} axisLine={false} tickLine={false} />
           <Tooltip cursor={{ fill: c.grid, opacity: 0.5 }} content={<TooltipBox />} labelFormatter={shortDate} />
-          <Bar maxBarSize={36} dataKey="allowed" name="Allowed" stackId="a" fill={c.primary} stroke={c.surface} strokeWidth={1} />
-          <Bar maxBarSize={36} dataKey="flagged" name="Review or block" stackId="a" fill={c.failed} stroke={c.surface} strokeWidth={1} radius={[3, 3, 0, 0]} />
+          <Bar maxBarSize={36} dataKey="allowed" name="Allowed" stackId="a" fill={c.primary} />
+          <Bar maxBarSize={36} dataKey="flagged" name="Review or block" stackId="a" fill={c.failed} radius={[3, 3, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </div>
