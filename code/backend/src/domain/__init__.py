@@ -19,8 +19,6 @@ def init_app(app) -> None:
     from .cli import register_cli
 
     register_cli(app)
-    try:
-        from .api import register_api
-    except ImportError:  # API package is added incrementally
-        return
+    from .api import register_api
+
     register_api(app)
