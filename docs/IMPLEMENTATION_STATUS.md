@@ -46,8 +46,8 @@ Test baseline: backend `pytest tests` 210 passed; frontend `vitest run`
 | S3 Webhooks and reconciliation | Done: signed Stripe/sandbox webhooks, dedupe, out-of-order handling, reconciliation runs (7 tests). Stripe adapter untested against live Stripe |
 | S4 Tenancy, roles, API keys, audit | Done: orgs, memberships, 6 roles, scoped API keys, append-only audit, cross-tenant route matrix (6 tests) |
 | S5 Fraud decisions | Done: per-payment explained decision, device/IP and fan-in signals, NetworkX case graph, analyst actions with audit, stats from real rows, model release approval gate (8 tests). No model trained; rules-only unless an approved model is active |
-| S6 Durable workflows | Pending |
-| S7 Developer platform | Pending |
+| S6 Jobs and workflows | Done: DB job queue with leases, backoff `min(2^n·base,300)s` and dead letters (`flask worker`); versioned workflows (draft → immutable published versions), safe expression language, nodes trigger/condition/set/delay/approval/http_request/payment/notify/end, event triggers, simulate mode, four-eyes approvals, per-node payment limits through PaymentService, HTTPS host allowlist, 3 templates (8 tests) |
+| S7 Developer platform | Done: transactional outbox, signed outbound webhooks with retry/replay and private-address blocking, event log, daily usage counters, generated `/api/v2/openapi.json`, `/system/health` (public) and `/system/status` (3 tests). No SDKs published |
 | S8 Compliance honesty | Done: ScreeningProvider interface; only a labelled SimulatedScreeningProvider ships (fictional watchlist, `simulated: true` everywhere); production boot refuses simulated screening and SANCTIONS_MOCK_MODE; screening records and compliance cases with audited workflow (5 tests). v1 `/kyc` and `/kyc-aml` routes don't collide and are left as-is (deprecated); v1 mock results now carry `simulated: true`. No real KYC/sanctions provider is integrated |
 | S9 Console redesign | Pending |
 | S10 Hardening and release | Pending |

@@ -12,4 +12,6 @@ from .fraud.models import Device, FraudDecision, ModelRelease, Sighting  # noqa:
 from .compliance.cases import ComplianceCase, ScreeningRecord  # noqa: F401
 from .jobs import Job  # noqa: F401
 from .workflows.models import StepRun, WorkflowDefinition, WorkflowRun, WorkflowVersion  # noqa: F401
+from .developers.webhooks import OutboxEvent, WebhookDelivery, WebhookEndpoint  # noqa: F401
+from .developers.usage import UsageCounter  # noqa: F401
 from .workflows import engine as _wf_engine  # noqa: F401,E402  (registers job handlers + triggers)
