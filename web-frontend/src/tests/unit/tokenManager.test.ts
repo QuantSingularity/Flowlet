@@ -57,8 +57,8 @@ describe("TokenManager", () => {
     expect(TokenManager.getUser()).toBeNull();
   });
 
-  it("demo tokens are never expired", () => {
-    expect(TokenManager.isTokenExpired("demo.abc.sig")).toBe(false);
+  it("treats unparseable (former demo) tokens as expired", () => {
+    expect(TokenManager.isTokenExpired("demo.abc.sig")).toBe(true);
   });
 
   it("malformed token is considered expired", () => {

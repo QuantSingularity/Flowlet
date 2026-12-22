@@ -94,8 +94,6 @@ export class TokenManager {
   }
 
   static isTokenExpired(token: string): boolean {
-    // Demo tokens are never expired
-    if (token.startsWith("demo.")) return false;
     try {
       const payload = JSON.parse(atob(token.split(".")[1]));
       return Date.now() >= payload.exp * 1000;

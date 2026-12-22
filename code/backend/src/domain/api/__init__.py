@@ -42,7 +42,7 @@ def register_api(app) -> None:
     from . import ledger, payments, wallets  # noqa: F401  (route modules)
 
     for name in ("tenancy", "reconciliation", "webhooks", "fraud", "compliance",
-                 "workflows", "developers", "system"):
+                 "workflows", "developers", "system", "insights"):
         try:
             __import__(f"{__name__}.{name}")
         except ModuleNotFoundError as exc:

@@ -1,26 +1,9 @@
 // ============================================================================
 // authService - integrates with Flowlet Flask backend
-// Falls back to demo mode when backend is unreachable
 // ============================================================================
 import { apiClient, TokenManager } from "./client";
 import type { LoginCredentials, RegisterData, User } from "@/types";
 
-const DEMO_USER: User = {
-  id: "demo-user-001",
-  email: "demo@flowlet.com",
-  firstName: "Demo",
-  lastName: "User",
-  fullName: "Demo User",
-  role: "customer",
-  permissions: [],
-  isEmailVerified: true,
-  isPhoneVerified: false,
-  kycStatus: "completed",
-  mfaEnabled: false,
-  status: "active",
-  createdAt: new Date().toISOString(),
-  updatedAt: new Date().toISOString(),
-};
 
 interface AuthResponse {
   user: User;
@@ -64,17 +47,6 @@ function mapBackendUser(data: Record<string, unknown>): User {
 
 class AuthService {
   async login(credentials: LoginCredentials): Promise<AuthResponse> {
-    // Demo mode
-    if (
-      credentials.email === "demo@flowlet.com" &&
-      credentials.password === "demo123"
-    ) {
-      const token = "demo.token." + Date.now();
-      TokenManager.setTokens(token);
-      this._storeUser(DEMO_USER);
-      return { user: DEMO_USER, access_token: token };
-    }
-
     try {
       const data = await apiClient.post<Record<string, unknown>>(
         "/auth/login",
@@ -182,7 +154,6 @@ class AuthService {
   isAuthenticated(): boolean {
     const token = TokenManager.getAccessToken();
     if (!token) return false;
-    if (token.startsWith("demo.")) return true;
     return !TokenManager.isTokenExpired(token);
   }
 

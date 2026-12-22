@@ -60,7 +60,7 @@ def record(session, ctx, action: str, target_type: str = None, target_id: str = 
 def query(session, ctx, action: str = None, target_id: str = None, limit: int = 50, offset: int = 0):
     stmt = select(AuditEvent).where(AuditEvent.organization_id == ctx.org_id)
     if action:
-        stmt = stmt.where(AuditEvent.action == action)
+        stmt = stmt.where(AuditEvent.action.startswith(action, autoescape=True))
     if target_id:
         stmt = stmt.where(AuditEvent.target_id == target_id)
     return list(session.execute(stmt.order_by(AuditEvent.created_at.desc()).limit(limit).offset(offset)).scalars())

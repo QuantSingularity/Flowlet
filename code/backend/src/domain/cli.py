@@ -107,7 +107,30 @@ def worker_cmd(once, poll):
     jobs.work_forever(db.session, poll_seconds=poll)
 
 
+@click.command("seed-sandbox")
+@click.option("--email", default=None, help="Seed the personal organization of this user.")
+@click.option("--org", "org_id", default=None, help="Organization id to seed.")
+def seed_sandbox_cmd(email, org_id):
+    """Create test wallets, payments, cases and workflows in an org's sandbox."""
+    from sqlalchemy import func, select
+
+    from ..models.database import db
+    from ..models.user import User
+    from .seed import seed_sandbox
+    from .tenancy.service import ensure_personal_org
+
+    if not (email or org_id):
+        raise click.UsageError("Pass --email or --org")
+    if email:
+        user = db.session.execute(select(User).where(func.lower(User.email) == email.lower())).scalar()
+        if user is None:
+            raise click.ClickException(f"No user with email {email}")
+        org_id = ensure_personal_org(db.session, user).organization_id
+    click.echo(json.dumps({"org": org_id, **seed_sandbox(db.session, org_id)}))
+
+
 def register_cli(app) -> None:
     app.cli.add_command(worker_cmd)
+    app.cli.add_command(seed_sandbox_cmd)
     app.cli.add_command(ledger_cli)
     app.cli.add_command(models_cli)
