@@ -79,6 +79,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             "metrics": result.metrics,
             "feature_columns": result.model.feature_columns,
         },
+        promote=not (settings.require_release_approval and source != "synthetic"),
     )
     print(
         json.dumps(

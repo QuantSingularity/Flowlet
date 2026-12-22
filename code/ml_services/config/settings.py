@@ -73,6 +73,9 @@ class MLSettings:
     min_feedback_samples: int = 200
     drift_psi_threshold: float = 0.25
     min_promotion_gain: float = -0.005
+    # When true, retrained models are saved as candidates and need an approved
+    # release (see backend src/domain/fraud/governance.py) before going live.
+    require_release_approval: bool = False
     fail_open: bool = True
     enforce_in_payments: bool = True
     block_in_payments: bool = True
@@ -118,6 +121,7 @@ class MLSettings:
             min_feedback_samples=max(10, _env_int("ML_MIN_FEEDBACK_SAMPLES", 200)),
             drift_psi_threshold=_env_float("ML_DRIFT_PSI_THRESHOLD", 0.25),
             min_promotion_gain=_env_float("ML_MIN_PROMOTION_GAIN", -0.005),
+            require_release_approval=_env_bool("ML_REQUIRE_RELEASE_APPROVAL", True),
             fail_open=_env_bool("ML_FAIL_OPEN", True),
             enforce_in_payments=_env_bool("ML_ENFORCE_IN_PAYMENTS", True),
             block_in_payments=_env_bool("ML_BLOCK_IN_PAYMENTS", True),

@@ -35,5 +35,63 @@ def ledger_verify(org_id, environment):
         raise SystemExit(1)
 
 
+models_cli = AppGroup("models", help="Fraud model release governance (operators only).")
+
+
+def _registry():
+    from ml_services.config import get_settings
+    from ml_services.core.registry import ModelRegistry
+
+    s = get_settings()
+    return ModelRegistry(s.model_dir, s.signing_key, s.keep_versions)
+
+
+@models_cli.command("list")
+def models_list():
+    """List model releases and their governance status."""
+    from ..models.database import db
+    from .fraud.governance import releases
+
+    for r in releases(db.session):
+        click.echo(json.dumps(r.to_dict()))
+
+
+@models_cli.command("register")
+@click.argument("version")
+@click.option("--model", "model_name", default="fraud_ensemble")
+@click.option("--trained-by", required=True)
+@click.option("--report", "report_path", type=click.Path(exists=True), default=None,
+              help="JSON evaluation report (dataset_version, dataset_kind, baseline, metrics).")
+def models_register(version, model_name, trained_by, report_path):
+    """Register a saved model version as a release candidate."""
+    from ..models.database import db
+    from .fraud.governance import register_candidate
+
+    report = json.load(open(report_path)) if report_path else {}
+    click.echo(json.dumps(register_candidate(db.session, model_name, version, trained_by, report).to_dict()))
+
+
+@models_cli.command("approve")
+@click.argument("release_id")
+@click.option("--approver", required=True)
+def models_approve(release_id, approver):
+    """Approve a candidate (requires a complete report and a different approver)."""
+    from ..models.database import db
+    from .fraud.governance import approve
+
+    click.echo(json.dumps(approve(db.session, release_id, approver).to_dict()))
+
+
+@models_cli.command("activate")
+@click.argument("release_id")
+def models_activate(release_id):
+    """Point the registry at an approved release."""
+    from ..models.database import db
+    from .fraud.governance import activate
+
+    click.echo(json.dumps(activate(db.session, release_id, registry=_registry()).to_dict()))
+
+
 def register_cli(app) -> None:
     app.cli.add_command(ledger_cli)
+    app.cli.add_command(models_cli)

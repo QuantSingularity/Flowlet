@@ -45,7 +45,7 @@ Test baseline: backend `pytest tests` 210 passed; frontend `vitest run`
 | S2 Payments and idempotency | Done: state machine, journal templates, review holds, refunds/reversals, Idempotency-Key, /api/v2 (21 tests). v1 payment endpoints unchanged and deprecated |
 | S3 Webhooks and reconciliation | Done: signed Stripe/sandbox webhooks, dedupe, out-of-order handling, reconciliation runs (7 tests). Stripe adapter untested against live Stripe |
 | S4 Tenancy, roles, API keys, audit | Done: orgs, memberships, 6 roles, scoped API keys, append-only audit, cross-tenant route matrix (6 tests) |
-| S5 Fraud decisions | Pending |
+| S5 Fraud decisions | Done: per-payment explained decision, device/IP and fan-in signals, NetworkX case graph, analyst actions with audit, stats from real rows, model release approval gate (8 tests). No model trained; rules-only unless an approved model is active |
 | S6 Durable workflows | Pending |
 | S7 Developer platform | Pending |
 | S8 Compliance honesty | Pending |

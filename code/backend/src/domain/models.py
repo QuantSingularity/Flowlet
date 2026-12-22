@@ -8,3 +8,4 @@ from .providers.events import ProviderEvent  # noqa: F401
 from .reconciliation.service import ReconciliationItem, ReconciliationRun  # noqa: F401
 from .audit import AuditEvent  # noqa: F401
 from .tenancy.api_keys import ApiCredential  # noqa: F401
+from .fraud.models import Device, FraudDecision, ModelRelease, Sighting  # noqa: F401

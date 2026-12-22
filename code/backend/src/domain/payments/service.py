@@ -60,7 +60,10 @@ class PaymentService:
         self.ledger = LedgerService(session)
         self.screener = screener or DefaultScreener()
         self.providers = providers or default_providers()
-        self.screening_hooks = []  # fn(session, ctx, payment, screening, signals)
+        from ..fraud.decisions import record_screening
+
+        # fn(session, ctx, payment, screening, signals): persists the explained decision
+        self.screening_hooks = [record_screening]
 
     # ── helpers ─────────────────────────────────────────────────────────
     def get(self, ctx: RequestContext, payment_id: str, lock: bool = False) -> Payment:

@@ -241,6 +241,16 @@ class FraudDetectionService:
                     "Champion evaluation failed, promoting challenger: %s", exc
                 )
         version = None
+        pending_approval = False
+        if (
+            promoted
+            and self.settings.require_release_approval
+            and training_source != "synthetic"
+        ):
+            # Never auto-promote real retrains: save as a candidate release.
+            promoted = False
+            pending_approval = True
+            version = self._persist(result, training_source, promote=False)
         if promoted:
             self._install_model(result.model)
             now = datetime.now(timezone.utc)
@@ -281,6 +291,7 @@ class FraudDetectionService:
             "metrics": result.metrics,
             "holdout_samples": result.holdout_samples,
             "promoted": promoted,
+            "pending_approval": pending_approval,
             "champion_average_precision": champion_ap,
             "skipped_members": dict(result.model.skipped),
             "voting_strategy": result.model.voting_strategy,
@@ -288,7 +299,9 @@ class FraudDetectionService:
         self._last_training = {**summary, "loaded_from_registry": False}
         return summary
 
-    def _persist(self, result: TrainingResult, source: str) -> Optional[str]:
+    def _persist(
+        self, result: TrainingResult, source: str, promote: bool = True
+    ) -> Optional[str]:
         if self.registry is None:
             return None
         try:
@@ -302,6 +315,7 @@ class FraudDetectionService:
                     "feature_columns": result.model.feature_columns,
                     "voting_strategy": result.model.voting_strategy,
                 },
+                promote=promote,
             )
         except Exception as exc:
             logger.error("Model persistence failed: %s", exc)

@@ -151,7 +151,11 @@ class RuleEvaluator:
 
 class DefaultScreener(Screener):
     def __init__(self, rules: Optional[RuleEvaluator] = None, use_ml: bool = True):
-        self.rules = rules or RuleEvaluator()
+        if rules is None:
+            from .signals import device_features, graph_features
+
+            rules = RuleEvaluator(extra_feature_fns=[device_features, graph_features])
+        self.rules = rules
         self.use_ml = use_ml
 
     def _ml_score(self, ctx, payment, signals):
@@ -165,7 +169,7 @@ class DefaultScreener(Screener):
             return None, None, None
         try:
             service = get_ml().fraud
-            if not getattr(service, "has_active_model", lambda: True)():
+            if not getattr(service, "model_ready", False):
                 return None, None, None
             alert = service.detect({
                 "transaction_id": payment.id,
