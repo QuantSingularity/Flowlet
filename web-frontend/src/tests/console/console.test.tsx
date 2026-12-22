@@ -236,7 +236,8 @@ describe("console shell", () => {
       await screen.findByText(/Sandbox · test data only/),
     ).toBeInTheDocument();
     const nav = screen.getByRole("navigation", { name: "Console" });
-    expect(within(nav).getByText("Payments")).toBeInTheDocument();
+    // The nav fills in once the workspace's permissions load.
+    expect(await within(nav).findByText("Payments")).toBeInTheDocument();
     expect(within(nav).queryByText("Developers")).not.toBeInTheDocument();
     expect(within(nav).queryByText("Reconciliation")).not.toBeInTheDocument();
     expect(
@@ -267,7 +268,7 @@ describe("console shell", () => {
     fireEvent.keyDown(window, { key: "Escape" });
     expect(nav).toHaveAttribute("data-open", "false");
     fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
-    fireEvent.click(within(nav).getByText("Payments"));
+    fireEvent.click(await within(nav).findByText("Payments"));
     await waitFor(() => expect(nav).toHaveAttribute("data-open", "false"));
   });
 
@@ -289,7 +290,7 @@ describe("console shell", () => {
       within(quick).getByRole("link", { name: /Overview/ }),
     ).toBeInTheDocument();
     expect(
-      within(quick).getByRole("link", { name: /Payments/ }),
+      await within(quick).findByRole("link", { name: /Payments/ }),
     ).toBeInTheDocument();
     expect(
       within(quick).queryByRole("link", { name: /Fraud/ }),
