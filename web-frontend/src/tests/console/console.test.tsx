@@ -286,11 +286,12 @@ describe("console shell", () => {
     });
     renderConsole("/app", <Overview />);
     const quick = await screen.findByRole("navigation", { name: "Quick" });
-    expect(
-      within(quick).getByRole("link", { name: /Overview/ }),
-    ).toBeInTheDocument();
+    // The bar fills in once the workspace's permissions load.
     expect(
       await within(quick).findByRole("link", { name: /Payments/ }),
+    ).toBeInTheDocument();
+    expect(
+      within(quick).getByRole("link", { name: /Overview/ }),
     ).toBeInTheDocument();
     expect(
       within(quick).queryByRole("link", { name: /Fraud/ }),
@@ -482,7 +483,10 @@ describe("payments", () => {
       "/reconciliation/runs": { data: [run] },
     });
     renderConsole("/app/reconciliation", <Reconciliation />, "reconciliation");
-    expect(await screen.findByText("needs attention")).toBeInTheDocument();
+    // Workspace, run list and run detail load one after another.
+    expect(
+      await screen.findByText("needs attention", {}, { timeout: 3000 }),
+    ).toBeInTheDocument();
     expect(screen.getByText("matched")).toBeInTheDocument();
     expect(screen.getByText("3")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Resolve" })).toBeInTheDocument();
