@@ -1,134 +1,127 @@
 # Flowlet
 
-![CI/CD Status](https://img.shields.io/github/actions/workflow/status/quantsingularity/Flowlet/cicd.yml?branch=main&label=CI%2FCD&logo=github)
+[![CI/CD Status](https://img.shields.io/github/actions/workflow/status/quantsingularity/Flowlet/cicd.yml?branch=main&label=CI%2FCD&logo=github)](https://github.com/quantsingularity/Flowlet/actions/workflows/cicd.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
+![Node 20+](https://img.shields.io/badge/Node-20%2B-339933?logo=nodedotjs&logoColor=white)
 
-## Embedded Finance Platform
-
-Flowlet is an embedded finance platform: a single Flask application exposing wallets, payments, card issuance, KYC/AML compliance, a double-entry ledger, and a no-code workflow engine through one REST API, paired with a React web dashboard. A dedicated `ml_services` package provides real-time fraud detection (a stacked ML ensemble plus a rule engine), user risk assessment, transaction categorization and spending analysis, and a support chatbot. It is wired into the live API and the payment flow rather than sitting disconnected.
+Flowlet is an embedded finance platform: a Flask backend whose `/api/v2` exposes a double-entry ledger, payments with idempotency and a full lifecycle, verified provider webhooks and reconciliation, organizations with roles and scoped API keys, explained fraud decisions, compliance cases, durable workflows, and a developer platform (signed outbound webhooks, OpenAPI, usage). The Flowlet Console, a React operator dashboard, runs on top of it. An `ml_services` package scores payments for fraud alongside a rule engine.
 
 <div align="center">
-  <img src="docs/images/homepage.bmp" alt="Flowlet HomePage" width="100%">
+  <img src="docs/images/homepage.bmp" alt="Flowlet home page" width="100%">
 </div>
 
 ## Table of Contents
 
 - [Overview](#overview)
+- [Project Status](#project-status)
+- [Architecture](#architecture)
 - [Project Structure](#project-structure)
 - [Feature Status](#feature-status)
 - [Technology Stack](#technology-stack)
-- [Architecture](#architecture)
 - [Installation and Setup](#installation-and-setup)
 - [Running the Stack](#running-the-stack)
 - [API Surface](#api-surface)
 - [Testing](#testing)
 - [CI/CD Pipeline](#cicd-pipeline)
 - [Documentation](#documentation)
+- [Roadmap](#roadmap)
+- [Development Log](#development-log)
 - [Contributing](#contributing)
 - [License](#license)
 
 ## Overview
 
-Flowlet demonstrates an embedded finance workflow across a real, runnable codebase. What's structured as a "microservices architecture" in earlier descriptions of this project is, in the current code, a single Flask application with around 18 blueprints registered under one `/api/v1` prefix, plus an in-process performance layer handling caching, circuit breakers, and rate limiting. The ML package is a genuine exception to the usual disconnected-research-library pattern: payments are screened by it before funds move, fraud alerts are stored in the database, analysts resolve alerts and feed labels back into the models, and the `/ai/*` and `/fraud/*` endpoints expose it to the dashboard.
+| Topic        | Summary                                                                                                                                                         |
+| :----------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Platform API | `/api/v2`: ledger-first payments, organizations and roles, fraud, compliance, workflows and developer tools. Every request is scoped to an organization.        |
+| Console      | React operator console at `/app` with 13 screens, role-aware navigation, search, and a responsive layout for phones, tablets and desktops.                      |
+| Money        | Every balance comes from immutable journal postings. Amounts are integer minor units, never floats.                                                             |
+| Providers    | Payments run through a labelled sandbox provider by default; a Stripe adapter exists. Sanctions screening is simulated and labelled, and refused in production. |
+| Legacy API   | `/api/v1` (users, wallets, cards, KYC, AI endpoints) is kept and marked deprecated in favour of `/api/v2`.                                                      |
 
-## Project Structure
+## Project Status
 
-```
-Flowlet/
-├── code/
-│   ├── backend/                          # Flask application (single process)
-│   │   ├── src/routes/                   # ~18 blueprints: user, auth, wallet, payment,
-│   │   │                                 # ledger, compliance, fraud, card, kyc, and more
-│   │   ├── src/gateway/                  # In-process caching, circuit breakers, rate limiting
-│   │   ├── src/integrations/             # Stripe, ACH, Plaid, FDX
-│   │   ├── src/nocode/                   # Workflow builder, config engine, rule engine
-│   │   ├── src/services/                 # Payment, ledger, compliance logic, ml_gateway (ML bridge)
-│   │   ├── src/models/                   # SQLAlchemy models
-│   │   └── tests/                        # unit, integration, functional, performance, security, api
-│   └── ml_services/
-│       ├── config/                       # Environment driven settings
-│       ├── core/                         # Enums, exceptions, signed and versioned model registry
-│       ├── data/                         # Transaction validation, synthetic data generators
-│       ├── features/                     # Feature engineering, history stores (memory, Redis)
-│       ├── fraud_detection/              # Rule engine, anomaly and supervised models, stacked ensemble,
-│       │                                 # detector, explainer, lifecycle service
-│       ├── risk_assessment/              # Multi-category user risk scoring
-│       ├── transaction_intelligence/     # Categorizer, recurring payments, spending analysis
-│       ├── support_chatbot/              # Intent routing, retrieval, grounded answers, PII redaction
-│       ├── training/                     # Training pipeline and CLI
-│       ├── evaluation/                   # Metrics, fairness report, walk-forward validation
-│       ├── monitoring/                   # Drift, latency tracking, Prometheus exporter
-│       ├── serving/                      # Service container consumed by the backend
-│       └── tests/                        # unit, integration, performance
-├── web-frontend/                         # React (Vite) dashboard
-├── infrastructure/                       # Docker, Kubernetes manifests, Terraform, Ansible, monitoring
-├── scripts/                              # Setup, start, stop, backup, deployment, monitoring scripts
-├── docs/                                 # Documentation (this directory)
-└── README.md
-```
+Flowlet 2.0 Release 1 is a working platform on sandbox rails, not a licensed production payment system.
 
-## Feature Status
+- **Works end to end:** sign-in with silent session renewal, organizations with six roles and scoped API keys, payments from request to ledger posting (with duplicate-request protection, review holds, refunds and reversals), signed provider webhooks and reconciliation runs, explained fraud decisions with analyst actions, compliance cases, versioned workflows run by a durable job queue, signed outbound webhooks, and the operator console over all of it.
+- **Simulated, and labelled as such:** the payment sandbox provider, sanctions and KYC screening (a fictional watchlist), and the demo workspace. Production refuses to start with simulated screening or demo accounts enabled.
+- **Not yet real:** no live Stripe account has been exercised, no KYC or sanctions provider is integrated, no fraud model is trained by default (rules-only until an approved model is activated), and no client SDKs are published.
 
-### Application tier (wired and tested)
-
-| Component                   | Details                                                                                                                                                                                                                                                                        |
-| :-------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **API**                     | A single Flask application exposing `/api/v1` blueprints for users, auth, wallets, payments, ledger, analytics, compliance, KYC/AML, cards, monitoring, security, banking integrations, and an AI service.                                                                     |
-| **In-process gateway**      | A `PerformanceOptimizedGateway` class handling Redis-backed caching, connection pooling, circuit breakers, and rate limiting inside the same process, rather than as a separate gateway service.                                                                               |
-| **Payments**                | A real Stripe SDK integration, an ACH integration, and a payment-provider factory pattern for routing between them.                                                                                                                                                            |
-| **Open banking**            | Plaid and FDX integration modules for linking external bank accounts.                                                                                                                                                                                                          |
-| **Fraud detection**         | A stacked ensemble (Isolation Forest, One-Class SVM, autoencoder, Random Forest, XGBoost, LightGBM, neural network) combined with a rule engine. Payments are screened before funds move, flagged transactions create persisted alerts, and analyst decisions feed retraining. |
-| **AI services**             | Risk assessment, transaction categorization, recurring payment detection, spending analysis with forecast, and a support chatbot grounded in the user's own account data, exposed under `/api/v1/ai`.                                                                          |
-| **No-code workflow engine** | A workflow builder, configuration engine, and rule engine for defining custom financial rules without writing code.                                                                                                                                                            |
-| **Ledger and compliance**   | Double-entry ledger recording, plus KYC/AML routes and a compliance service module.                                                                                                                                                                                            |
-| **Data layer**              | SQLAlchemy over PostgreSQL, with Redis for caching, and Alembic-style migrations under `code/backend/migrations`.                                                                                                                                                              |
-| **Web dashboard**           | React 19 and TypeScript app (Vite, Redux Toolkit, Tailwind CSS v4, axios).                                                                                                                                                                                                     |
-
-## Technology Stack
-
-| Area           | Technology                                                                                         |
-| :------------- | :------------------------------------------------------------------------------------------------- |
-| Backend API    | Python 3.11+, Flask, Flask-RESTX (OpenAPI/Swagger), Gunicorn                                       |
-| Data layer     | SQLAlchemy 2, PostgreSQL, Redis                                                                    |
-| Payments       | Stripe SDK, a custom ACH integration                                                               |
-| Open banking   | Plaid and FDX integration modules                                                                  |
-| ML services    | scikit-learn, XGBoost, LightGBM, pandas, SciPy                                                     |
-| Web frontend   | React 19, TypeScript, Vite, Redux Toolkit, Tailwind CSS v4, axios                                  |
-| Infrastructure | Docker, Docker Compose, Kubernetes manifests, Terraform, Ansible                                   |
-| Monitoring     | Prometheus, Grafana, Alertmanager, Postgres and Redis exporters                                    |
-| CI/CD          | GitHub Actions                                                                                     |
-| Testing        | pytest across six suites (unit, integration, functional, performance, security, api); Vitest (web) |
-
-Kubernetes manifests for Kafka and RabbitMQ exist under `infrastructure/kubernetes/messaging`, but neither is a dependency of the backend, and no producer or consumer code calls them; Celery is a declared dependency but isn't instantiated anywhere in the current codebase.
+The [feature maturity matrix](#feature-maturity-matrix) gives the detail and the [roadmap](#roadmap) what comes next.
 
 ## Architecture
 
-```
-Client
-  └── web-frontend (React)               ── HTTP/JSON ──┐
-                                                        ▼
-Backend (single Flask process, /api/v1)
-  ├── Gateway layer   caching, circuit breakers, rate limiting (in-process)
-  ├── Blueprints       user, auth, wallet, payment, ledger, compliance, kyc,
-  │                    card, fraud, analytics, monitoring, security, banking
-  ├── Integrations      Stripe, ACH, Plaid, FDX
-  ├── No-code engine     workflow builder, config engine, rule engine
-  └── Data layer          PostgreSQL (SQLAlchemy), Redis
-
-ML services (code/ml_services, imported in-process through src/services/ml_gateway.py)
-  fraud_detection            rule engine + stacked ensemble, model registry, drift, retraining
-  risk_assessment            credit, fraud, liquidity, operational, compliance scoring
-  transaction_intelligence   categorization, recurring payments, spending analysis
-  support_chatbot            grounded answers, escalation, PII redaction
-
-Payment flow
-  transfer or deposit request -> fraud screening -> allow, review alert, or block (HTTP 403)
+```mermaid
+flowchart TD
+    console["web-frontend: Flowlet Console (React, TypeScript)"] -->|"HTTP/JSON, Bearer token, X-Flowlet-Org"| v2
+    clients["API clients (API keys)"] --> v2
+    providers["Payment providers: sandbox, Stripe"] -->|"signed webhooks"| v2
+    v2["/api/v2 blueprint: tenancy, rate limits, idempotency"] --> domain["Domain services: ledger, payments, reconciliation, fraud, compliance, workflows, developers"]
+    v1["/api/v1 (legacy, deprecated)"] --> legacy["Users, wallets, cards, KYC, AI routes"]
+    domain --> db[("SQLAlchemy and Alembic: SQLite in development, PostgreSQL")]
+    domain --> jobs["Job queue: flask worker (leases, retries, dead letters)"]
+    domain -->|"fraud scoring"| ml["ml_services: rule engine and model ensemble"]
+    jobs -->|"signed outbound webhooks"| endpoints["Customer webhook endpoints"]
 ```
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for detail.
+The ledger is the source of truth: payments, refunds and reversals post balanced journal entries, and balances are projections that `flask ledger verify` can recheck. Every `/api/v2` request resolves an organization and an environment (sandbox or live), and every financial or administrative action writes to an append-only audit log. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/TECHNICAL_DECISIONS.md](docs/TECHNICAL_DECISIONS.md).
+
+## Project Structure
+
+| Path                      | Purpose                                                                                                     |
+| :------------------------ | :---------------------------------------------------------------------------------------------------------- |
+| `code/backend/src/domain` | Release 1 platform: ledger, payments, providers, reconciliation, tenancy, fraud, compliance, workflows, API |
+| `code/backend/src`        | Flask app, configuration, security, and the legacy `/api/v1` routes                                         |
+| `code/backend/migrations` | Alembic migrations (`003_platform_v2` adds the Release 1 schema)                                            |
+| `code/backend/tests`      | Backend tests; `tests/domain` covers the Release 1 platform                                                 |
+| `code/ml_services`        | Fraud detection (rules and model ensemble), risk, transaction intelligence, model registry, and tests       |
+| `web-frontend`            | React, TypeScript and Vite: the Flowlet Console (`src/console`) and the public pages                        |
+| `infrastructure`          | Docker Compose, Kubernetes manifests, Terraform, Ansible, and monitoring configuration                      |
+| `scripts`                 | Setup, start, stop and lint scripts, plus `e2e_smoke.py`                                                    |
+| `docs`                    | Project documentation                                                                                       |
+| `.github`                 | CI/CD workflow and its documentation                                                                        |
+
+## Feature Status
+
+### Feature maturity matrix
+
+Status: **Working** (does what it says, covered by tests), **Simulated** (works against a labelled sandbox or fictional data), **Partial** (works with gaps), **Legacy** (kept from before Release 1, deprecated).
+
+| Feature                    | Current implementation                                                                                                                                                          | Evidence / source file                                                                             | Status    | Remaining work                                          |
+| :------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------- | :-------- | :------------------------------------------------------ |
+| Ledger                     | Double-entry journal with immutable postings, per-currency balances, and a projection check                                                                                     | `src/domain/ledger/service.py`, `tests/domain/test_ledger.py`                                      | Working   | None for Release 1                                      |
+| Payments                   | Lifecycle state machine, journal templates, review holds, refunds and reversals, `Idempotency-Key` replay protection                                                            | `src/domain/payments/`, `src/domain/api/idempotency.py`, `tests/domain/test_payments.py`           | Working   | Settlement scheduling and payouts                       |
+| Provider webhooks          | Signed Stripe and sandbox webhooks, deduplication, out-of-order handling                                                                                                        | `src/domain/providers/`, `tests/domain/test_webhooks_reconciliation.py`                            | Partial   | Stripe adapter not yet exercised against a live account |
+| Reconciliation             | Runs that compare provider records with the ledger and report each difference                                                                                                   | `src/domain/reconciliation/service.py`, `tests/domain/test_webhooks_reconciliation.py`             | Working   | Scheduled runs per provider                             |
+| Organizations and API keys | Organizations, memberships, six roles, scoped and rotatable API keys, append-only audit log, cross-tenant route checks                                                          | `src/domain/tenancy/`, `src/domain/audit.py`, `tests/domain/test_tenancy.py`                       | Working   | OAuth client credentials; Postgres row-level security   |
+| Fraud decisions            | Explained decision per payment, device, IP and fan-in signals, case graph, analyst actions with audit, model release approval gate                                              | `src/domain/fraud/`, `tests/domain/test_fraud.py`                                                  | Partial   | No model trained by default: rules-only until approved  |
+| Compliance                 | Screening provider interface with a labelled simulated provider, screening records, audited compliance cases; production refuses simulated screening                            | `src/domain/compliance/`, `tests/domain/test_compliance.py`                                        | Simulated | Real KYC and sanctions providers (needs contracts)      |
+| Workflows                  | Versioned workflows (draft, then immutable published versions), safe expression language, approvals, payment limits, simulate mode, templates, a durable job queue with retries | `src/domain/workflows/`, `src/domain/jobs.py`, `tests/domain/test_workflows.py`                    | Working   | More node types                                         |
+| Developer platform         | Transactional outbox, signed outbound webhooks with retry and replay, event log, daily usage counters, generated OpenAPI, system health and status                              | `src/domain/developers/`, `src/domain/api/system.py`, `tests/domain/test_developers.py`            | Working   | Published Python and TypeScript SDKs                    |
+| Operator console           | 13 screens on `/api/v2`, role-aware navigation, search, a lookup-only assistant with sources, light and dark themes, responsive layout                                          | `web-frontend/src/console/`, `web-frontend/src/tests/console/`                                     | Working   | None for Release 1                                      |
+| Sessions                   | Short-lived access tokens renewed quietly with a rotating refresh token; on failure, sign-in returns to the same page                                                           | `web-frontend/src/lib/api/session.ts`, `web-frontend/src/tests/console/session.test.ts`            | Working   | None for Release 1                                      |
+| Demo workspace             | `flask seed-demo` builds a 90-day demo organization; one-click demo sign-in in development only                                                                                 | `src/domain/demo.py`, `tests/domain/test_demo.py`                                                  | Simulated | None: development only, refused in production           |
+| Security hardening         | Per-credential rate limits (stricter on money routes), CORS allowlist in production, PII and secret log masking, production config checks                                       | `tests/domain/test_rate_limits.py`, `tests/test_log_masking.py`, `tests/test_production_config.py` | Working   | None for Release 1                                      |
+| Legacy `/api/v1`           | Users, wallets, cards, KYC and AI routes from before Release 1                                                                                                                  | `code/backend/src/routes/`                                                                         | Legacy    | Retire once clients move to `/api/v2`                   |
+
+## Technology Stack
+
+| Area           | Technology                                                                              |
+| :------------- | :-------------------------------------------------------------------------------------- |
+| Backend API    | Python 3.11+, Flask, Flask-Limiter, Gunicorn                                            |
+| Data layer     | SQLAlchemy 2, Alembic, SQLite (development), PostgreSQL, Redis                          |
+| Payments       | Sandbox provider, Stripe adapter                                                        |
+| Fraud and ML   | Rule engine, scikit-learn, XGBoost, LightGBM, NetworkX (case graph)                     |
+| Web frontend   | React 19, TypeScript, Vite, Redux Toolkit, Tailwind CSS v4, Radix UI                    |
+| Infrastructure | Docker, Docker Compose, Kubernetes manifests, Terraform, Ansible                        |
+| Monitoring     | Prometheus, Grafana, Alertmanager                                                       |
+| CI/CD          | GitHub Actions                                                                          |
+| Testing        | pytest (backend, ML services), Vitest and Testing Library (web), `scripts/e2e_smoke.py` |
 
 ## Installation and Setup
 
-Prerequisites: Python 3.11+, Node.js 20+, and Docker (for the full local stack).
+Prerequisites: Python 3.11+ and Node.js 20+. Docker is optional.
 
 ```bash
 git clone https://github.com/quantsingularity/Flowlet.git
@@ -138,131 +131,144 @@ cd Flowlet
 cd code/backend
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
+cp .env.example .env
 
 # Web frontend
 cd ../../web-frontend
 npm install
 ```
 
-For an automated setup:
-
-```bash
-git clone https://github.com/quantsingularity/Flowlet.git
-cd Flowlet
-./scripts/setup.sh --env development
-./scripts/start.sh
-```
-
-`scripts/setup.sh --env development` generates a `dev-start.sh` wrapper at the repo root; `scripts/start.sh` checks for it and runs it, and will tell you to re-run setup if it's missing.
-
-Full, environment-specific instructions are in [docs/INSTALLATION.md](docs/INSTALLATION.md).
+For a scripted setup, `./scripts/setup.sh --env development` installs everything and writes a `dev-start.sh` that `./scripts/start.sh` runs. Full instructions are in [docs/INSTALLATION.md](docs/INSTALLATION.md).
 
 ## Running the Stack
 
 ```bash
-# Full local stack (from infrastructure/docker, Docker required)
-docker compose up -d
+# 1) Backend (from code/backend, venv active)
+python run_server.py          # http://localhost:8000
+flask worker                  # job queue: workflows, outbound webhooks (separate terminal)
 
-# Or run components individually:
+# 2) Demo data (optional, development only)
+flask seed-demo               # 90-day demo workspace and demo sign-ins
 
-# Backend (from code/backend, venv active)
-python run_server.py               # serves http://0.0.0.0:8000 (the dashboard proxies /api here)
-
-# Web dashboard (from web-frontend)
-npm run dev
+# 3) Console (from web-frontend)
+npm run dev                   # http://localhost:3000, proxies /api to :8000
 ```
 
-### ML configuration
-
-The most relevant environment variables are listed below; the full table is in [code/ml_services/README.md](code/ml_services/README.md).
-
-| Variable                  | Default                   | Purpose                                                                |
-| :------------------------ | :------------------------ | :--------------------------------------------------------------------- |
-| `ML_ENABLED`              | `true`                    | Master switch for ML services                                          |
-| `ML_MODEL_DIR`            | system temp directory     | Model registry location (use a persistent volume in production)        |
-| `ML_ARTIFACT_SIGNING_KEY` | `SECRET_KEY`              | HMAC key that verifies stored model artifacts (required in production) |
-| `ML_BOOTSTRAP_ON_START`   | `true` outside production | Train a synthetic development model when none is stored                |
-| `ML_BLOCK_IN_PAYMENTS`    | `true`                    | Reject payments scored critical                                        |
-| `ML_FAIL_OPEN`            | `true`                    | Allow payments if fraud scoring itself errors                          |
-
-Without a trained model the service runs in rules-only mode, reported by `/health` and the model status endpoint. Train a production model on real labeled data with `python -m ml_services.training.cli` (run from `code/`) or `POST /api/v1/fraud/model/train`.
-
-Production deployment is documented as a Kubernetes and Helm rollout (`scripts/setup.sh --env production`), but the referenced Helm chart directory isn't included in this repository; the raw manifests under `infrastructure/kubernetes` are the deployable artifacts currently present.
+Open `http://localhost:3000`, sign in (or use a demo sign-in button), and the console opens at `/app`. For the full containerized stack with PostgreSQL, Redis and monitoring, run `docker compose up -d` in `infrastructure/docker` after copying `.env.example` to `.env`.
 
 See [docs/USAGE.md](docs/USAGE.md) and [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
 
 ## API Surface
 
-Base URL `http://localhost:5000/api/v1`.
+Base URL `http://localhost:8000/api/v2`. Requests carry a Bearer token (user session or API key) and an `X-Flowlet-Org` header; writes accept an `Idempotency-Key`. The generated OpenAPI document is at `/api/v2/openapi.json`.
 
-| Group                  | Highlights                                                                                                                                                                                                          |
-| :--------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Auth / User            | Registration, login, profile management                                                                                                                                                                             |
-| Wallet                 | Wallet creation, balances, transaction history                                                                                                                                                                      |
-| Payment                | Payment initiation, routing, `/payment/{wallet_id}/send` P2P alias                                                                                                                                                  |
-| Ledger                 | Double-entry transaction recording                                                                                                                                                                                  |
-| Card                   | Card issuance, lifecycle, controls                                                                                                                                                                                  |
-| KYC / KYC-AML          | Identity verification, sanctions screening                                                                                                                                                                          |
-| Fraud                  | `detect`, `detect/batch`, `analyze`, `anomalies`, `velocity`, `model/train`, `model/retrain`, `model/status`, `model/drift`, `alerts`, `statistics`, `feedback`                                                     |
-| AI                     | `ai/fraud-detection/analyze`, `ai/fraud-detection/alerts` (with `respond` and `resolve`), `ai/risk/assess`, `ai/risk/report`, `ai/transactions/categorize`, `ai/spending/analysis`, `ai/chatbot/query`, `ai/health` |
-| Compliance / Analytics | Regulatory workflows and reporting                                                                                                                                                                                  |
-| Banking integrations   | Plaid and FDX account linking                                                                                                                                                                                       |
-| Monitoring / Security  | Health, metrics, security checks                                                                                                                                                                                    |
+| Group              | Prefix                                                           | Covers                                                         |
+| :----------------- | :--------------------------------------------------------------- | :------------------------------------------------------------- |
+| Organizations      | `/orgs`, `/api-keys`, `/audit`                                   | Members, roles, API keys, audit log                            |
+| Wallets and ledger | `/wallets`, `/ledger`                                            | Accounts, balances, journal entries, verification              |
+| Payments           | `/payments`                                                      | Create, trace, approve or block held payments, refund, reverse |
+| Reconciliation     | `/reconciliation`, `/webhooks`                                   | Provider webhooks, reconciliation runs and their differences   |
+| Fraud              | `/fraud`                                                         | Decisions, cases, analyst actions, statistics                  |
+| Compliance         | `/compliance`                                                    | Screening records and compliance cases                         |
+| Workflows          | `/workflows`, `/workflow-runs`, `/workflow-templates`            | Drafts, published versions, runs, approvals, templates         |
+| Developers         | `/webhook-endpoints`, `/webhook-deliveries`, `/events`, `/usage` | Outbound webhooks, delivery replay, event log, usage           |
+| Console            | `/metrics`, `/search`, `/assistant`, `/sandbox`                  | Overview metrics, search, lookup assistant, sandbox tools      |
+| System             | `/system`, `/openapi.json`                                       | Health (public), status, API schema                            |
 
-All `/fraud` and `/ai` endpoints require a bearer token. Regular users can only score and view their own data; model training, retraining, statistics, feedback, and alert resolution are admin only. A payment rejected by fraud screening returns HTTP 403 with code `FRAUD_BLOCKED`.
-
-Full request and response shapes are in [docs/API.md](docs/API.md).
+Authentication (register, login, refresh) stays under `/api/v1/auth`. The rest of `/api/v1` is legacy. Full request and response shapes are in [docs/API.md](docs/API.md).
 
 ## Testing
 
-```bash
-# Backend, from code/backend, all suites
-pytest
+| Suite       | Directory          | Run locally                                     |
+| :---------- | :----------------- | :---------------------------------------------- |
+| Backend     | `code/backend`     | `pytest tests/`                                 |
+| ML services | `code/ml_services` | `pytest tests/`                                 |
+| Web         | `web-frontend`     | `npm test -- --run`                             |
+| Smoke test  | repository root    | `python3 scripts/e2e_smoke.py` (server running) |
 
-# Backend, a single suite
-pytest tests/unit
-pytest tests/integration
-pytest tests/functional
-pytest tests/performance
-pytest tests/security
-pytest tests/api
+The backend and web suites run in CI; see [CI/CD Pipeline](#cicd-pipeline).
 
-# ML services (from code/ml_services)
-pip install -r requirements-dev.txt
-pytest tests/unit tests/integration tests/performance
+### Test baseline
 
-# Web (from web-frontend)
-npm test
-```
+Measured locally on 2026-12-22 (Python 3.12, Node 20+).
 
-The backend has 17 test modules spread across six categories (unit, integration, functional, performance, security, api), including an integration suite that exercises the ML endpoints, alert persistence, and payment blocking end to end. The ML services have their own unit, integration, and performance suites (7 modules), and the web dashboard has 19 test files.
+| Suite       | Total | Passed | Failed | Notes                                                                                               |
+| :---------- | ----: | -----: | -----: | :-------------------------------------------------------------------------------------------------- |
+| Backend     |   301 |    301 |      0 | Includes the Release 1 platform suite in `tests/domain`                                             |
+| ML services |    75 |     74 |      1 | The latency-budget test depends on machine speed; it fails the same way on `main` on a busy machine |
+| Web         |   134 |    134 |      0 |                                                                                                     |
 
 ## CI/CD Pipeline
 
-GitHub Actions (`.github/workflows/cicd.yml`) runs three jobs on push, pull request, and manual dispatch:
+GitHub Actions (`.github/workflows/cicd.yml`) runs on pushes and pull requests to `main` and `develop`, and on manual dispatch. Every job after the first depends on **Code Quality Checks**, so the other five run in parallel once formatting passes.
 
-| Job                       | Depends on          | What it does                                                                       |
-| :------------------------ | :------------------ | :--------------------------------------------------------------------------------- |
-| Code Quality Checks       | -                   | Python formatter checks (autoflake, black) and a repository-wide Prettier check    |
-| Backend Tests             | Code Quality Checks | Runs the pytest suite with coverage and uploads the coverage report as an artifact |
-| Web-Frontend Test & Build | Code Quality Checks | Runs the frontend test suite and produces the production web build                 |
+| #   | Job                       | Depends on          | What it does                                                                                                                                             |
+| :-- | :------------------------ | :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Code Quality Checks       | None                | `autoflake` and `black --check` on Python, plus a repository-wide Prettier check (JS, TS, JSON, HTML, CSS, Markdown, Solidity, YAML)                     |
+| 2   | Backend Test & Build      | Code Quality Checks | Runs pytest with coverage, builds the backend Docker image, checks its contents, and uploads the image                                                   |
+| 3   | Web-Frontend Test & Build | Code Quality Checks | `npm ci`, the Vitest suite, the production Vite build, and a bundle upload                                                                               |
+| 4   | Docs Validation           | Code Quality Checks | markdownlint, offline link and anchor checks, syntax checks for code samples, docs and scripts consistency checks, and an advisory external link check   |
+| 5   | Infrastructure Validation | Code Quality Checks | Terraform, Kubernetes and Ansible validation, plus yamllint, Prometheus and Alertmanager config, Docker Compose and Dockerfile checks, and a secret scan |
+| 6   | Scripts Validation        | Code Quality Checks | ShellCheck, syntax, shebang, and executable-bit checks on every shell script, plus a `--help` smoke test for the CLI scripts                             |
+
+Coverage reports are kept for 30 days and build artifacts for 7 days. The step-by-step breakdown of each job is in [.github/readme/README.md](.github/readme/README.md).
 
 ## Documentation
 
-| Document                                                     | Contents                               |
-| :----------------------------------------------------------- | :------------------------------------- |
-| [docs/README.md](docs/README.md)                             | Documentation index                    |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)                 | System architecture                    |
-| [docs/API.md](docs/API.md)                                   | REST API reference                     |
-| [docs/INSTALLATION.md](docs/INSTALLATION.md)                 | Setup for all components               |
-| [docs/CONFIGURATION.md](docs/CONFIGURATION.md)               | Environment variables and config       |
-| [docs/USAGE.md](docs/USAGE.md)                               | Running and using the platform         |
-| [docs/CLI.md](docs/CLI.md)                                   | Helper scripts reference               |
-| [docs/FEATURE_MATRIX.md](docs/FEATURE_MATRIX.md)             | Feature status, implemented vs planned |
-| [docs/ML_MODEL_PERFORMANCE.md](docs/ML_MODEL_PERFORMANCE.md) | Model evaluation methodology           |
-| [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)           | Common issues and fixes                |
-| [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md)                 | Contribution guide                     |
-| [docs/examples/](docs/examples/)                             | Worked examples                        |
+| Document                                                       | Contents                              |
+| :------------------------------------------------------------- | :------------------------------------ |
+| [docs/README.md](docs/README.md)                               | Documentation index                   |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)                   | System architecture                   |
+| [docs/API.md](docs/API.md)                                     | REST API reference                    |
+| [docs/INSTALLATION.md](docs/INSTALLATION.md)                   | Setup for all components              |
+| [docs/CONFIGURATION.md](docs/CONFIGURATION.md)                 | Environment variables and config      |
+| [docs/USAGE.md](docs/USAGE.md)                                 | Running and using the platform        |
+| [docs/CLI.md](docs/CLI.md)                                     | Scripts and command reference         |
+| [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) | What is built, simulated, or planned  |
+| [docs/TECHNICAL_DECISIONS.md](docs/TECHNICAL_DECISIONS.md)     | Why the main design choices were made |
+| [docs/SECURITY_REQUIREMENTS.md](docs/SECURITY_REQUIREMENTS.md) | Security controls                     |
+| [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md)         | Release 1 checks                      |
+| [docs/ROADMAP_2.0.md](docs/ROADMAP_2.0.md)                     | Releases 2 and 3                      |
+| [docs/ML_MODEL_PERFORMANCE.md](docs/ML_MODEL_PERFORMANCE.md)   | Model evaluation methodology          |
+| [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)             | Common issues and fixes               |
+| [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md)                   | Contribution guide                    |
+
+## Roadmap
+
+Release 1 was built on the `shassani` branch, one spec at a time; each spec is one commit, tested and pushed before the next. Details are in the [Development Log](#development-log) and the [design spec](docs/superpowers/specs/2026-12-22-flowlet-2.0-design.md).
+
+| Milestone                          | Deliverables                                                                                    | Status |
+| :--------------------------------- | :---------------------------------------------------------------------------------------------- | :----- |
+| S0: Baseline and honesty           | Audit of `main`, status docs, database untracked, fake data and unbacked claims removed         | Done   |
+| S1: Ledger as source of truth      | Double-entry journal, immutable postings, per-currency balances, projection check               | Done   |
+| S2: Payments and idempotency       | Lifecycle state machine, journal templates, refunds and reversals, `Idempotency-Key`, `/api/v2` | Done   |
+| S3: Webhooks and reconciliation    | Signed provider webhooks, deduplication, reconciliation runs                                    | Done   |
+| S4: Organizations, roles, API keys | Organizations, six roles, scoped API keys, append-only audit log                                | Done   |
+| S5: Fraud intelligence             | Explained decisions, device and graph signals, analyst actions, model release approval gate     | Done   |
+| S6: Durable workflows              | Job queue with retries and dead letters, versioned workflow engine, approvals, templates        | Done   |
+| S7: Developer platform             | Outbox, signed outbound webhooks, event log, usage, OpenAPI, system status                      | Done   |
+| S8: Compliance honesty             | Labelled simulated screening, production guard, compliance cases                                | Done   |
+| S9: Operator console               | Flowlet Console on `/api/v2`; unreachable consumer screens removed                              | Done   |
+| S10: Hardening and release         | Rate limits, CORS, log masking, migrations, smoke test, release docs                            | Done   |
+
+### Left for later
+
+Planned in [docs/ROADMAP_2.0.md](docs/ROADMAP_2.0.md):
+
+- **Release 2:** Python and TypeScript SDKs from the OpenAPI document, OAuth 2.0 client credentials, Postgres row-level security, real KYC and sanctions providers, champion and challenger fraud models, cash-flow forecasting, and an AI operations assistant with human approval.
+- **Release 3:** settlement scheduling and merchant payouts, card issuing through a real processor, a Helm chart, and backup and disaster-recovery runbooks.
+- **Found during Release 1:** the `wallet-service`, `api-gateway` and `ai-fraud-detection` Dockerfiles in `infrastructure/docker` copy source folders that are not in the repository, so those images cannot be built.
+
+## Development Log
+
+Changes made on the `shassani` branch after the S0–S10 specs, newest first.
+
+- **CI alignment:** added the Docs, Infrastructure and Scripts Validation jobs used across the QuantSingularity repositories, and fixed what they found (an invalid Terraform S3 encryption block, `--help` on the CLI scripts, markdown and link errors in the docs).
+- **Repository formatting:** formatted the repository with black and Prettier so the Code Quality job passes.
+- **Sessions:** expired access tokens renew quietly; when renewal fails, sign-in returns the user to the same page.
+- **Responsive UI:** the console works on phones and tablets (drawer, icon rail, bottom bar, card lists, bottom sheets); split-screen sign-up; refreshed public pages.
+- **Demo workspace:** `flask seed-demo` builds a 90-day demo organization with one-click demo sign-in (development only), and the logo is consistent on every page.
+- **Fixes:** readable daily bar charts at 30 days and more; the reconciliation screen renders nested run summaries.
 
 ## Contributing
 
@@ -270,4 +276,4 @@ See [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md).
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
