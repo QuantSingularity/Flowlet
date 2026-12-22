@@ -5,7 +5,7 @@ the bottom.
 
 ## TD-001 Modular monolith, not microservices (2026-12-22)
 Flowlet is one Flask process with domain packages. New Release 1 code lives
-in `code/backend/src/platform/<domain>/`, each package with its own models,
+in `code/backend/src/domain/<domain>/`, each package with its own models,
 service and errors. A domain is extracted into a service only when scaling,
 isolation or availability needs it.
 

@@ -4,7 +4,7 @@
 > modular monolith. The "services" below are Python packages and blueprints
 > inside that one process, not separately deployed microservices. The API
 > gateway is an in-process class. Release 1 adds domain packages under
-> `code/backend/src/platform/` and an org-scoped `/api/v2`. See
+> `code/backend/src/domain/` and an org-scoped `/api/v2`. See
 > `TECHNICAL_DECISIONS.md` and `IMPLEMENTATION_STATUS.md`. This document is
 > rewritten at the end of Release 1.
 

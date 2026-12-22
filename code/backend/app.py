@@ -73,6 +73,10 @@ def create_app(config_name: Optional[str] = None) -> Flask:
 
     app.register_blueprint(api_bp)
 
+    from src.domain import init_app as init_domains
+
+    init_domains(app)
+
     if not app.config.get("TESTING"):
         from src.services.ml_gateway import warm_up_models
 
