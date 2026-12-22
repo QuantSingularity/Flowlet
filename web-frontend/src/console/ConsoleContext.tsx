@@ -35,7 +35,7 @@ export function ConsoleProvider({ children }: { children: React.ReactNode }) {
     setLoading(true);
     (async () => {
       try {
-        const list = await v2<{ data: Org[] }>("/orgs");
+        const list = await v2<{ data: Org[] }>("/orgs", { withoutOrg: true });
         if (!alive) return;
         setOrgs(list.data);
         const saved = selection.org();

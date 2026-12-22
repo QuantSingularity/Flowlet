@@ -14,3 +14,4 @@ branch is merged. Evidence recorded 2026-12-22 on branch `shassani`.
 - [x] Console checked manually in the browser — overview, payments, trace, fraud investigation, workflows, designer + simulate, compliance, system loaded seeded sandbox data
 - [x] IMPLEMENTATION_STATUS.md updated
 - [x] No secrets or databases committed — `git ls-files | grep -E '\.db$|\.env$'` is empty
+- [x] Demo logins cannot reach production — `ProductionConfig.DEMO_ACCOUNTS_ENABLED = False` and `validate_config` rejects `FLOWLET_DEMO_ACCOUNTS=true` (`tests/domain/test_demo.py`)

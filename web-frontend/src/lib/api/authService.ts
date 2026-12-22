@@ -3,6 +3,16 @@
 // ============================================================================
 import { apiClient, TokenManager } from "./client";
 import type { LoginCredentials, RegisterData, User } from "@/types";
+import { selection } from "@/console/api";
+
+/** A published development login, listed by the backend only when demo accounts are enabled. */
+export interface DemoAccount {
+  key: string;
+  label: string;
+  email: string;
+  password: string;
+  description: string;
+}
 
 
 interface AuthResponse {
@@ -58,6 +68,8 @@ class AuthService {
         ? String(data.refresh_token)
         : undefined;
       TokenManager.setTokens(access, refresh);
+      // A workspace remembered from another user would not belong to this one.
+      selection.setOrg(null);
       // The login endpoint returns only tokens, not the user. Fetch the
       // authenticated user separately now that the token is set.
       let user: User;
@@ -105,6 +117,17 @@ class AuthService {
     } finally {
       TokenManager.clearTokens();
       this._clearUser();
+      selection.setOrg(null);
+    }
+  }
+
+  /** Demo logins offered on the sign-in page; empty when the backend has none (always in production). */
+  async getDemoAccounts(): Promise<DemoAccount[]> {
+    try {
+      const data = await apiClient.get<{ accounts?: DemoAccount[] }>("/auth/demo-accounts", { skipAuth: true });
+      return Array.isArray(data.accounts) ? data.accounts : [];
+    } catch {
+      return [];
     }
   }
 

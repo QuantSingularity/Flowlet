@@ -1,4 +1,4 @@
-import { Book, Code, Terminal, Wallet, Zap } from "lucide-react";
+import { Book, Code, Terminal, Zap } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import {
@@ -7,6 +7,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import BrandLogo from "@/components/brand/BrandLogo";
 
 export default function DeveloperPortalPage() {
   const devResources = [
@@ -37,10 +38,7 @@ export default function DeveloperPortalPage() {
       <header className="border-b">
         <div className="container mx-auto px-4 py-4">
           <nav className="flex items-center justify-between">
-            <Link to="/home" className="flex items-center gap-2">
-              <Wallet className="h-8 w-8 text-primary" />
-              <span className="text-2xl font-bold">Flowlet</span>
-            </Link>
+            <BrandLogo />
             <Link to="/login">
               <Button>Get Started</Button>
             </Link>

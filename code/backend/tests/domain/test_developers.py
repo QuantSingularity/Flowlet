@@ -66,3 +66,15 @@ def test_usage_openapi_and_health(api, client):
     assert client.get("/api/v2/system/health").get_json()["database"] == "ok"
     status = dev.get("/system/status").get_json()
     assert status["ledger"]["ok"] is True and status["providers"]["sandbox"]["simulated"] is True
+
+
+def test_run_pending_can_be_limited_to_one_organization(db):
+    ran = []
+    jobs.handler("test.record")(lambda session, payload: ran.append(payload["org"]))
+    jobs.enqueue(db.session, "test.record", {"org": "a"}, org_id="org_a")
+    jobs.enqueue(db.session, "test.record", {"org": "b"}, org_id="org_b")
+    db.session.commit()
+    assert jobs.run_pending(db.session, org_id="org_a") == 1
+    assert ran == ["a"]
+    assert jobs.run_pending(db.session) == 1
+    assert ran == ["a", "b"]

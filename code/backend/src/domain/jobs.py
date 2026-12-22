@@ -82,11 +82,13 @@ def backoff_seconds(attempt: int, base: float = 2.0) -> float:
     return min((2 ** attempt) * base, MAX_BACKOFF)
 
 
-def _claim(session, worker: str, now: datetime) -> Optional[Job]:
+def _claim(session, worker: str, now: datetime, org_id: Optional[str] = None) -> Optional[Job]:
     due = or_(
         (Job.status == "queued") & (Job.run_at <= now),
         (Job.status == "running") & (Job.lease_until < now),
     )
+    if org_id is not None:
+        due = due & (Job.organization_id == org_id)
     for job_id in session.execute(select(Job.id).where(due).order_by(Job.run_at).limit(5)).scalars():
         # optimistic claim: only one worker's UPDATE matches the prior state
         claimed = session.execute(
@@ -101,11 +103,11 @@ def _claim(session, worker: str, now: datetime) -> Optional[Job]:
 
 
 def run_once(session, worker: Optional[str] = None, now: Optional[datetime] = None,
-             base: float = 2.0) -> Optional[Job]:
-    """Claim and run one due job. Returns the job, or None if nothing was due."""
+             base: float = 2.0, org_id: Optional[str] = None) -> Optional[Job]:
+    """Claim and run one due job (optionally only one organization's). Returns it, or None if nothing was due."""
     worker = worker or f"{socket.gethostname()}:{id(session)}"
     now = now or utcnow()
-    job = _claim(session, worker, now)
+    job = _claim(session, worker, now, org_id)
     if job is None:
         return None
     fn = _handlers.get(job.kind)
@@ -131,10 +133,10 @@ def run_once(session, worker: Optional[str] = None, now: Optional[datetime] = No
     return job
 
 
-def run_pending(session, limit: int = 100, now: Optional[datetime] = None) -> int:
+def run_pending(session, limit: int = 100, now: Optional[datetime] = None, org_id: Optional[str] = None) -> int:
     """Run due jobs until none are left (or ``limit``). For tests and one-shot CLI use."""
     count = 0
-    while count < limit and run_once(session, worker="inline", now=now):
+    while count < limit and run_once(session, worker="inline", now=now, org_id=org_id):
         count += 1
     return count
 

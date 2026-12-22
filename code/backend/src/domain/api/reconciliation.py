@@ -1,5 +1,7 @@
 """Reconciliation routes."""
 
+from flask import request
+
 from ...models.database import db
 from ..reconciliation.service import ReconciliationService
 from . import api_v2
@@ -35,7 +37,9 @@ def start_run(ctx):
 @api_v2.get("/reconciliation/runs/<run_id>")
 @require("payments:read")
 def get_run(ctx, run_id):
-    run, items = ReconciliationService(db.session).get_run(ctx, run_id)
+    """A run and its differences; pass include_matched=true for the matched rows too."""
+    include_matched = request.args.get("include_matched", "false").lower() == "true"
+    run, items = ReconciliationService(db.session).get_run(ctx, run_id, include_matched=include_matched)
     return {**run.to_dict(), "items": [i.to_dict() for i in items]}
 
 

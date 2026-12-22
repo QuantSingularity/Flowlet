@@ -195,13 +195,14 @@ class ReconciliationService:
             ReconciliationRun.environment == ctx.environment)
             .order_by(ReconciliationRun.started_at.desc()).limit(limit).offset(offset)).scalars())
 
-    def get_run(self, ctx, run_id):
+    def get_run(self, ctx, run_id, include_matched: bool = True):
         r = self.session.get(ReconciliationRun, run_id)
         if r is None or r.organization_id != ctx.org_id or r.environment != ctx.environment:
             raise NotFound("Reconciliation run not found")
-        items = list(self.session.execute(select(ReconciliationItem).where(
-            ReconciliationItem.run_id == r.id)).scalars())
-        return r, items
+        stmt = select(ReconciliationItem).where(ReconciliationItem.run_id == r.id)
+        if not include_matched:
+            stmt = stmt.where(ReconciliationItem.kind != "matched")
+        return r, list(self.session.execute(stmt).scalars())
 
     def resolve_item(self, ctx, item_id: str, note: str):
         if not note or not note.strip():

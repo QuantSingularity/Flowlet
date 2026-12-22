@@ -129,8 +129,26 @@ def seed_sandbox_cmd(email, org_id):
     click.echo(json.dumps({"org": org_id, **seed_sandbox(db.session, org_id)}))
 
 
+@click.command("seed-demo")
+@click.option("--accounts-only", is_flag=True, help="Create the sign-in accounts without activity data.")
+@click.option("--fresh", is_flag=True, help="Retire the existing demo workspace and build a new one.")
+def seed_demo_cmd(accounts_only, fresh):
+    """Create the demo sign-in accounts and the Lumen Pay demo workspace (development only)."""
+    from flask import current_app
+
+    from ..models.database import db
+    from .demo import ensure_demo, retire_demo_workspace
+
+    if not current_app.config.get("DEMO_ACCOUNTS_ENABLED"):
+        raise click.ClickException("Demo accounts are disabled (DEMO_ACCOUNTS_ENABLED is off for this config).")
+    if fresh:
+        retire_demo_workspace(db.session)
+    click.echo(json.dumps(ensure_demo(db.session, with_data=not accounts_only)))
+
+
 def register_cli(app) -> None:
     app.cli.add_command(worker_cmd)
     app.cli.add_command(seed_sandbox_cmd)
+    app.cli.add_command(seed_demo_cmd)
     app.cli.add_command(ledger_cli)
     app.cli.add_command(models_cli)

@@ -20,19 +20,8 @@ import { Btn, ErrorState } from "../ui";
 import AssistantPanel from "./AssistantPanel";
 import CommandBar from "./CommandBar";
 import { NAV } from "./nav";
+import BrandLogo from "@/components/brand/BrandLogo";
 
-function Logo() {
-  return (
-    <div className="flex items-center gap-2">
-      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
-        <rect width="24" height="24" rx="6" fill="#16A34A" />
-        <path d="M6 15.5c3-6 5-6 6-3s3 3 6-3" stroke="#fff" strokeWidth="2" fill="none" strokeLinecap="round" />
-      </svg>
-      <span className="text-[14px] font-semibold tracking-tight">Flowlet</span>
-      <span className="rounded border border-c-border px-1 text-[10px] text-c-faint">Console</span>
-    </div>
-  );
-}
 
 function OrgSwitcher() {
   const { org, orgs, role, setOrg } = useConsole();
@@ -113,7 +102,7 @@ function Shell() {
       )}
       <div className="flex min-h-0 flex-1">
         <nav className="flex w-[232px] shrink-0 flex-col border-r border-c-border bg-c-raised" aria-label="Console">
-          <div className="px-4 pb-3 pt-4"><Logo /></div>
+          <div className="px-4 pb-3 pt-4"><BrandLogo size="sm" tone="inherit" badge="Console" /></div>
           <div className="px-3 pb-3"><OrgSwitcher /></div>
           <div className="console-scroll flex-1 overflow-y-auto px-2 pb-4">
             {NAV.map((group, gi) => {

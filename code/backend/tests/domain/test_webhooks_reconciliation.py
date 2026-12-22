@@ -137,6 +137,9 @@ def test_api_sandbox_settle_and_recon_routes(api, app):
     assert run.status_code == 201
     detail = c.get(f"/reconciliation/runs/{run.get_json()['id']}").get_json()
     assert detail["summary"]["counts"] == {"matched": 1}
+    assert detail["items"] == []  # only differences by default
+    full = c.get(f"/reconciliation/runs/{run.get_json()['id']}?include_matched=true").get_json()
+    assert [i["kind"] for i in full["items"]] == ["matched"]
 
 
 def test_unconfigured_stripe_is_rejected(api, app):

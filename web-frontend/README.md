@@ -73,19 +73,31 @@ pnpm type-check
 pnpm build
 ```
 
-## Demo Login
+## Demo Login (development only)
 
-| Field    | Value            |
-| -------- | ---------------- |
-| Email    | demo@flowlet.com |
-| Password | demo123          |
+Create the demo accounts and the "Lumen Pay (demo)" workspace once, from `code/backend`:
+
+```bash
+flask seed-demo
+```
+
+The sign-in page then shows one-click buttons for both accounts:
+
+| Account         | Email                   | Password            | Access                               |
+| --------------- | ----------------------- | ------------------- | ------------------------------------ |
+| Demo analyst    | `demo@flowlet.example`  | `FlowletDemo!2026`  | Admin of the demo workspace          |
+| Workspace owner | `admin@flowlet.example` | `FlowletAdmin!2026` | Owner of the workspace, platform admin |
+
+The workspace holds about 90 days of fictional sandbox activity created through the real
+payment, ledger and fraud services. Demo accounts are controlled by `FLOWLET_DEMO_ACCOUNTS`
+(on by default in development, always off in tests); production refuses to start with it on.
 
 ## Bug Fixes Applied
 
 1. **Missing `/forgot-password` route** - Added `ForgotPasswordScreen` and route in `AppInner.tsx`
 2. **Checkbox + react-hook-form** - Replaced `{...register()}` with `<Controller>` for Radix-based checkboxes in Login & Register
 3. **SendMoney amount coercion** - Changed `z.number()` to `z.coerce.number()` so string HTML input values parse correctly
-4. **Demo mode without backend** - `authService` now detects demo credentials and bypasses the API
+4. **Demo login** - the old offline demo (fake token, mock data) was replaced by real demo accounts; see Demo Login above
 5. **Hardcoded copyright year** - Dynamic `new Date().getFullYear()` in HomePage/Footer
 6. **`WalletSummary` trend color** - Expenses "down" is now correctly contextual (not always red)
 7. **`TransactionList` missing navigation** - "View all" button now routes to `/wallet/transactions`

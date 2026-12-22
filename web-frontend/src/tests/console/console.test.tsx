@@ -113,6 +113,17 @@ describe("v2 client", () => {
 });
 
 describe("console shell", () => {
+  it("recovers when the remembered workspace belongs to another user", async () => {
+    localStorage.setItem("flowlet_console_org", "org_of_previous_user");
+    const calls = mockApi({ ...orgRoutes(),
+      "/metrics/overview": { currencies: [], series: [], pending_reviews: 0, fraud: null, jobs: { queued: 0, running: 0, dead: 0 }, api: { requests: 0, p95_ms: null } } });
+    renderConsole("/app", <Overview />);
+    expect(await screen.findByText("No payments in this window")).toBeInTheDocument();
+    const header = (u: string) => (calls.find((c) => c.url.endsWith(u))!.init.headers as Record<string, string>)["X-Flowlet-Org"];
+    expect(header("/api/v2/orgs")).toBeUndefined();
+    expect(header("/api/v2/orgs/current")).toBe("org_1");
+  });
+
   it("shows the sandbox ribbon and only the nav a role may use", async () => {
     mockApi({ ...orgRoutes(["payments:read", "wallets:read", "ledger:read", "fraud:read", "compliance:read", "workflows:read"], "viewer"),
       "/metrics/overview": { currencies: [], series: [], pending_reviews: 0, fraud: null, jobs: { queued: 0, running: 0, dead: 0 }, api: { requests: 0, p95_ms: null } } });

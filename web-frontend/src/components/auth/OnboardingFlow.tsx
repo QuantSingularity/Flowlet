@@ -11,6 +11,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import BrandLogo from "@/components/brand/BrandLogo";
 
 const OnboardingFlow: React.FC = () => {
   const [currentStep, setCurrentStep] = useState(0);
@@ -68,7 +69,7 @@ const OnboardingFlow: React.FC = () => {
     if (currentStep < steps.length - 1) {
       setCurrentStep(currentStep + 1);
     } else {
-      navigate("/dashboard");
+      navigate("/app");
     }
   };
 
@@ -79,13 +80,14 @@ const OnboardingFlow: React.FC = () => {
   };
 
   const handleSkip = () => {
-    navigate("/dashboard");
+    navigate("/app");
   };
 
   const progress = ((currentStep + 1) / steps.length) * 100;
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/5 to-secondary/5 p-4">
+    <div className="min-h-screen flex flex-col items-center justify-center gap-6 bg-gradient-to-br from-primary/5 to-secondary/5 p-4">
+      <BrandLogo />
       <Card className="w-full max-w-md">
         <CardHeader>
           <div className="space-y-2">

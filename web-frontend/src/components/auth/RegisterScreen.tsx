@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAppDispatch } from "@/hooks/redux";
 import { registerUser } from "@/store/authSlice";
+import BrandLogo from "@/components/brand/BrandLogo";
 
 const schema = z
   .object({
@@ -54,7 +55,7 @@ const RegisterScreen: React.FC = () => {
         }),
       ).unwrap();
       toast.success("Account created! Welcome to Flowlet.");
-      navigate("/dashboard");
+      navigate("/app");
     } catch (err: unknown) {
       setError("root", {
         message: typeof err === "string" ? err : "Registration failed",
@@ -69,11 +70,8 @@ const RegisterScreen: React.FC = () => {
     <div className="min-h-screen flex items-center justify-center bg-mesh px-4 py-12">
       <div className="w-full max-w-[420px] animate-fade-in-up">
         {/* Logo */}
-        <div className="mb-8 flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-brand shadow-md">
-            <span className="text-sm font-extrabold text-white">F</span>
-          </div>
-          <span className="text-lg font-semibold tracking-tight">Flowlet</span>
+        <div className="mb-8">
+          <BrandLogo />
         </div>
 
         <div className="mb-7">

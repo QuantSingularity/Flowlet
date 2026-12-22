@@ -14,6 +14,7 @@ import { Link } from "react-router-dom";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import BrandLogo from "@/components/brand/BrandLogo";
 
 const features = [
   {
@@ -86,14 +87,7 @@ export default function HomePage() {
         <div className="container mx-auto px-6 py-4">
           <nav className="flex items-center justify-between">
             {/* Logo */}
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-gradient-brand flex items-center justify-center shadow-sm">
-                <span className="text-white font-bold text-sm">F</span>
-              </div>
-              <span className="text-xl font-semibold tracking-tight text-foreground">
-                Flowlet
-              </span>
-            </div>
+            <BrandLogo />
 
             {/* Desktop nav */}
             <div className="hidden md:flex items-center gap-6 text-sm">
@@ -344,12 +338,7 @@ export default function HomePage() {
       {/* ── Footer ── */}
       <footer className="border-t border-border">
         <div className="container mx-auto px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-md bg-gradient-brand flex items-center justify-center">
-              <span className="text-white font-bold text-xs">F</span>
-            </div>
-            <span className="font-medium text-sm text-foreground">Flowlet</span>
-          </div>
+          <BrandLogo size="sm" />
           <p className="text-xs text-muted-foreground">
             © {new Date().getFullYear()} Flowlet, Inc. All rights reserved.
           </p>

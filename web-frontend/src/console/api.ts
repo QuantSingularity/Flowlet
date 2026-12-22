@@ -69,13 +69,15 @@ type Options = {
   body?: unknown;
   idempotencyKey?: string;
   signal?: AbortSignal;
+  /** Leave out the remembered workspace, e.g. to list the workspaces this user can open. */
+  withoutOrg?: boolean;
 };
 
 export async function v2<T = unknown>(path: string, opts: Options = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
   const token = TokenManager.getAccessToken();
   if (token) headers.Authorization = `Bearer ${token}`;
-  const org = selection.org();
+  const org = opts.withoutOrg ? null : selection.org();
   if (org) headers["X-Flowlet-Org"] = org;
   headers["X-Flowlet-Environment"] = selection.env();
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";

@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authService } from "@/lib/api/authService";
+import BrandLogo from "@/components/brand/BrandLogo";
 
 const schema = z.object({
   email: z.string().email("Please enter a valid email address"),
@@ -46,11 +47,8 @@ const ForgotPasswordScreen: React.FC = () => {
   return (
     <div className="min-h-screen flex items-center justify-center p-6 bg-background">
       <div className="w-full max-w-sm space-y-6">
-        <div className="flex items-center gap-2 mb-2">
-          <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-            <span className="text-primary-foreground font-bold text-sm">F</span>
-          </div>
-          <span className="font-semibold text-lg">Flowlet</span>
+        <div className="mb-2">
+          <BrandLogo />
         </div>
 
         {submitted ? (

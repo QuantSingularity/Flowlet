@@ -299,6 +299,16 @@ def register() -> object:
         )
 
 
+@auth_bp.route("/demo-accounts", methods=["GET"])
+def demo_accounts() -> object:
+    """Published demo logins for the sign-in page. Development only; 404 otherwise."""
+    if not current_app.config.get("DEMO_ACCOUNTS_ENABLED"):
+        return jsonify({"error": "Not found", "code": "NOT_FOUND"}), 404
+    from ..domain.demo import available_demo_accounts
+
+    return jsonify({"accounts": available_demo_accounts(db.session)})
+
+
 @auth_bp.route("/login", methods=["POST"])
 @rate_limiter.limit("10 per minute")
 def login() -> object:

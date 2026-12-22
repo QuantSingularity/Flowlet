@@ -17,7 +17,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   if (isLoading) return <LoadingScreen />;
   if (!isAuthenticated) return <Navigate to="/login" replace />;
   if (requiredRole && user?.role !== requiredRole)
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to="/app" replace />;
 
   return <>{children}</>;
 };
