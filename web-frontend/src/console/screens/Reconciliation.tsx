@@ -7,7 +7,8 @@ import { useAction, useV2 } from "../hooks";
 import { Badge, Btn, Card, DataTable, EmptyState, Field, IdChip, Modal, Money, PageHeader, StatusBadge, Textarea } from "../ui";
 import { fmtDate } from "../format";
 
-type Run = { id: string; provider: string; status: string; summary: Record<string, number>; started_by: string; started_at: string; finished_at: string | null };
+type Run = { id: string; provider: string; status: string; summary: RunSummary | null; started_by: string; started_at: string; finished_at: string | null };
+type RunSummary = { counts?: Record<string, number>; needs_attention?: number };
 type Item = { id: string; kind: string; payment_id: string | null; external_ref: string | null; internal_amount: string | null;
   provider_amount: string | null; currency: string | null; detail: string | null; resolution: string; resolved_by: string | null; note: string | null };
 
@@ -36,6 +37,7 @@ export default function Reconciliation() {
   };
 
   const attention = (detail.data?.items ?? []).filter((i) => i.resolution === "open");
+  const tiles = summaryTiles(detail.data?.summary);
 
   return (
     <div>
@@ -61,9 +63,9 @@ export default function Reconciliation() {
           )}
         </Card>
         <div className="space-y-4">
-          {detail.data && (
+          {tiles.length > 0 && (
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-              {Object.entries(detail.data.summary).slice(0, 8).map(([k, v]) => (
+              {tiles.map(([k, v]) => (
                 <div key={k} className="rounded-lg border border-c-border bg-c-raised px-3 py-2">
                   <div className="text-[10.5px] uppercase tracking-wider text-c-faint">{k.replace(/_/g, " ")}</div>
                   <div className="num text-[18px] font-semibold">{v}</div>
@@ -100,4 +102,13 @@ export default function Reconciliation() {
       </Modal>
     </div>
   );
+}
+
+/** The run summary is `{counts: {kind: n}, needs_attention: n}`; flatten it into labelled tiles. */
+function summaryTiles(summary: RunSummary | null | undefined): [string, number][] {
+  if (!summary) return [];
+  const tiles: [string, number][] = [];
+  if (typeof summary.needs_attention === "number") tiles.push(["needs_attention", summary.needs_attention]);
+  for (const [k, v] of Object.entries(summary.counts ?? {})) if (typeof v === "number") tiles.push([k, v]);
+  return tiles.slice(0, 8);
 }

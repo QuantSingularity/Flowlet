@@ -11,6 +11,7 @@ import { RiskChip, StatusBadge, Money } from "@/console/ui";
 import ConsoleLayout from "@/console/shell/ConsoleLayout";
 import Payments from "@/console/screens/Payments";
 import Overview from "@/console/screens/Overview";
+import Reconciliation from "@/console/screens/Reconciliation";
 
 type Handler = (url: string, init: RequestInit) => unknown;
 
@@ -163,5 +164,21 @@ describe("payments", () => {
     fireEvent.change(within(dialog).getByPlaceholderText("0.00"), { target: { value: "12.3.4" } });
     expect(within(dialog).getByText(/Use a positive decimal/)).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Create payment" })).toBeDisabled();
+  });
+
+  it("renders a reconciliation run with the backend's nested summary", async () => {
+    const run = { id: "rec_1", provider: "sandbox", status: "completed", started_by: "user:1",
+      started_at: new Date().toISOString(), finished_at: new Date().toISOString(),
+      summary: { counts: { matched: 3, amount_mismatch: 1 }, needs_attention: 1 } };
+    mockApi({ ...orgRoutes(),
+      "/reconciliation/runs/rec_1": { ...run, items: [{ id: "it_1", kind: "amount_mismatch", payment_id: "pay_1", external_ref: "sbx_1",
+        internal_amount: "10.00", provider_amount: "12.00", currency: "EUR", detail: "Flowlet 10.00 vs provider 12.00 EUR",
+        resolution: "open", resolved_by: null, note: null }] },
+      "/reconciliation/runs": { data: [run] } });
+    renderConsole("/app/reconciliation", <Reconciliation />, "reconciliation");
+    expect(await screen.findByText("needs attention")).toBeInTheDocument();
+    expect(screen.getByText("matched")).toBeInTheDocument();
+    expect(screen.getByText("3")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Resolve" })).toBeInTheDocument();
   });
 });
