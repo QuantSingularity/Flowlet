@@ -34,9 +34,9 @@ describe("Sidebar", () => {
     expect(screen.getByText("Fraud Alerts")).toBeInTheDocument();
   });
 
-  it("renders fraud badge", () => {
+  it("does not render a hardcoded fraud alert count", () => {
     renderSidebar();
-    expect(screen.getByText("3")).toBeInTheDocument();
+    expect(screen.queryByText("3")).not.toBeInTheDocument();
   });
 
   it("calls onClose when backdrop clicked on mobile", () => {

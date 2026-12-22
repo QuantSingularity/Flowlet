@@ -51,6 +51,8 @@ describe("Auth flow integration", () => {
       </Provider>,
     );
 
+    await userEvent.type(screen.getByLabelText(/email/i), "user@example.test");
+    await userEvent.type(screen.getByLabelText(/password/i), "Sufficient-Length-1");
     const submit = screen.getByRole("button", { name: /sign in/i });
     await userEvent.click(submit);
 
