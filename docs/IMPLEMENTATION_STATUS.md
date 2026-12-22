@@ -48,6 +48,6 @@ Test baseline: backend `pytest tests` 210 passed; frontend `vitest run`
 | S5 Fraud decisions | Done: per-payment explained decision, device/IP and fan-in signals, NetworkX case graph, analyst actions with audit, stats from real rows, model release approval gate (8 tests). No model trained; rules-only unless an approved model is active |
 | S6 Durable workflows | Pending |
 | S7 Developer platform | Pending |
-| S8 Compliance honesty | Pending |
+| S8 Compliance honesty | Done: ScreeningProvider interface; only a labelled SimulatedScreeningProvider ships (fictional watchlist, `simulated: true` everywhere); production boot refuses simulated screening and SANCTIONS_MOCK_MODE; screening records and compliance cases with audited workflow (5 tests). v1 `/kyc` and `/kyc-aml` routes don't collide and are left as-is (deprecated); v1 mock results now carry `simulated: true`. No real KYC/sanctions provider is integrated |
 | S9 Console redesign | Pending |
 | S10 Hardening and release | Pending |

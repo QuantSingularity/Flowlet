@@ -164,6 +164,8 @@ class TestingConfig(Config):
 class ProductionConfig(Config):
     """Production configuration with enhanced security"""
 
+    ENV_NAME = "production"
+
     DEBUG = False
     TESTING = False
     SESSION_COOKIE_SECURE = True

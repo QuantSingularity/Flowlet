@@ -9,3 +9,4 @@ from .reconciliation.service import ReconciliationItem, ReconciliationRun  # noq
 from .audit import AuditEvent  # noqa: F401
 from .tenancy.api_keys import ApiCredential  # noqa: F401
 from .fraud.models import Device, FraudDecision, ModelRelease, Sighting  # noqa: F401
+from .compliance.cases import ComplianceCase, ScreeningRecord  # noqa: F401

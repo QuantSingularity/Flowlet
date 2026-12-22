@@ -17,6 +17,9 @@ def init_app(app) -> None:
     from . import guards  # noqa: F401  (registers ORM immutability guard)
     from . import models  # noqa: F401  (all domain tables in metadata)
     from .cli import register_cli
+    from .compliance.screening import assert_production_safe
+
+    assert_production_safe(app)
 
     register_cli(app)
     from .api import register_api
