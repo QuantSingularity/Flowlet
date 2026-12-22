@@ -6,7 +6,6 @@ import uiReducer, {
   addNotification,
   markNotificationAsRead,
   markAllNotificationsAsRead,
-  removeNotification,
   addToast,
   removeToast,
   clearToasts,

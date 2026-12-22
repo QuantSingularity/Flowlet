@@ -246,7 +246,7 @@ export const api = createApi({
     }),
 
     getSpendingAnalytics: builder.query<
-      ApiResponse<any>,
+      ApiResponse<unknown>,
       {
         period?: "week" | "month" | "quarter" | "year";
         category?: string;
@@ -260,7 +260,7 @@ export const api = createApi({
     }),
 
     getIncomeAnalytics: builder.query<
-      ApiResponse<any>,
+      ApiResponse<unknown>,
       {
         period?: "week" | "month" | "quarter" | "year";
       }

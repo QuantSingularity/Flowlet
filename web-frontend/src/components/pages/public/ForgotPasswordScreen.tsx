@@ -26,7 +26,6 @@ const ForgotPasswordScreen: React.FC = () => {
     register,
     handleSubmit,
     formState: { errors },
-    setError,
     getValues,
   } = useForm<FormData>({ resolver: zodResolver(schema) });
 
@@ -35,7 +34,7 @@ const ForgotPasswordScreen: React.FC = () => {
     try {
       await authService.requestPasswordReset(data.email);
       setSubmitted(true);
-    } catch (error: unknown) {
+    } catch {
       // Don't reveal whether email exists - show success regardless
       setSubmitted(true);
       toast.info("If that email is registered, we've sent a reset link.");
