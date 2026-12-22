@@ -130,6 +130,8 @@ def test_cross_tenant_matrix(api, app):
                            idem=f"xt-{checked}")
             elif method == "PATCH":
                 r = b.patch(rel, {"role": "viewer"})
+            elif method == "PUT":
+                r = b.put(rel, {"graph": {"nodes": [], "edges": []}})
             elif method == "DELETE":
                 r = b.delete(rel)
             else:

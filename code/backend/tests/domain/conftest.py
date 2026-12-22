@@ -110,6 +110,9 @@ def api(app, db, client):
         def patch(self, path, json=None, **kw):
             return client.patch(f"/api/v2{path}", json=json or {}, headers=self.headers(), **kw)
 
+        def put(self, path, json=None, **kw):
+            return client.put(f"/api/v2{path}", json=json or {}, headers=self.headers(), **kw)
+
         def delete(self, path, **kw):
             return client.delete(f"/api/v2{path}", headers=self.headers(), **kw)
 

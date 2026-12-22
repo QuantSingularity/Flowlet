@@ -5,8 +5,9 @@ class DomainError(Exception):
     code = "DOMAIN_ERROR"
     status = 400
 
-    def __init__(self, message: str = "", code: str = None, status: int = None):
+    def __init__(self, message: str = "", code: str = None, status: int = None, details: dict = None):
         super().__init__(message or self.__class__.__doc__ or self.code)
+        self.details = details
         self.message = message or (self.__class__.__doc__ or self.code).strip()
         if code:
             self.code = code
@@ -14,7 +15,10 @@ class DomainError(Exception):
             self.status = status
 
     def to_dict(self) -> dict:
-        return {"error": {"code": self.code, "message": self.message}}
+        err = {"code": self.code, "message": self.message}
+        if self.details:
+            err["details"] = self.details
+        return {"error": err}
 
 
 class InvalidAmount(DomainError):

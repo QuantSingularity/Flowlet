@@ -6,8 +6,9 @@ from sqlalchemy.orm import Session
 from .errors import ImmutableRecord
 from .audit import AuditEvent
 from .ledger.models import JournalEntry, Posting
+from .workflows.models import WorkflowVersion
 
-_IMMUTABLE = (JournalEntry, Posting, AuditEvent)
+_IMMUTABLE = (JournalEntry, Posting, AuditEvent, WorkflowVersion)
 
 
 @event.listens_for(Session, "before_flush")

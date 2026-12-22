@@ -92,6 +92,22 @@ def models_activate(release_id):
     click.echo(json.dumps(activate(db.session, release_id, registry=_registry()).to_dict()))
 
 
+@click.command("worker")
+@click.option("--once", is_flag=True, help="Run due jobs, then exit.")
+@click.option("--poll", default=1.0, show_default=True, help="Seconds to sleep when idle.")
+def worker_cmd(once, poll):
+    """Run background jobs: webhook deliveries, workflow delays and event triggers."""
+    from ..models.database import db
+    from . import jobs
+
+    if once:
+        click.echo(f"ran {jobs.run_pending(db.session, limit=1000)} job(s)")
+        return
+    click.echo("Flowlet worker started; Ctrl+C to stop")
+    jobs.work_forever(db.session, poll_seconds=poll)
+
+
 def register_cli(app) -> None:
+    app.cli.add_command(worker_cmd)
     app.cli.add_command(ledger_cli)
     app.cli.add_command(models_cli)
