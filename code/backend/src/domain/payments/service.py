@@ -472,6 +472,6 @@ def default_providers() -> Dict[str, PaymentProvider]:
         from ..providers.stripe import StripeProvider
 
         providers["stripe"] = StripeProvider()
-    except Exception:  # stripe adapter is optional until configured
-        pass
+    except Exception as exc:  # stripe adapter is optional until configured
+        logger.info("Stripe provider not available: %s", exc)
     return providers

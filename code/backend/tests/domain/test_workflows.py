@@ -132,7 +132,7 @@ def test_payment_node_limit_and_role(api):
     # finance may run it; the transfer still goes through PaymentService, which refuses an empty wallet
     fin = api(role="finance", org_id=owner.org_id, email="fin2@example.test")
     r = fin.post(f"/workflows/{wf['id']}/runs", {"input": {"source_wallet_id": a, "dest_wallet_id": b,
-                                                            "amount": "10.00"}}).get_json()
+                                                           "amount": "10.00"}}).get_json()
     assert r["status"] == "failed" and "funds" in r["error"].lower(), r["error"]
 
 

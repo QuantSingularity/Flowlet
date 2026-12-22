@@ -157,7 +157,7 @@ class CacheManager:
     def get_cache_key(self, endpoint: Any, params: Any) -> "flask.Response":
         """Generate cache key based on endpoint and parameters"""
         key_data = f"{endpoint}:{json.dumps(params, sort_keys=True)}"
-        return hashlib.md5(key_data.encode()).hexdigest()
+        return hashlib.md5(key_data.encode(), usedforsecurity=False).hexdigest()
 
     def get(self, key: Any, endpoint_type: Any = "default") -> object:
         """Get value from cache with fallback to local cache"""

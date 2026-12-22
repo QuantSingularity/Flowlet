@@ -2,7 +2,7 @@
 
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, Boolean, Column, DateTime, ForeignKey, String, Text, select
+from sqlalchemy import JSON, Boolean, Column, DateTime, ForeignKey, String, select
 
 from ...models.database import Base
 from .. import audit, new_id

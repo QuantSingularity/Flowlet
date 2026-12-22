@@ -1,6 +1,6 @@
 """Organizations, members, API keys and the audit log."""
 
-from flask import g, request
+from flask import request
 from sqlalchemy import func, select
 
 from ...models.database import db

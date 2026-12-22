@@ -5,6 +5,7 @@ from datetime import timedelta
 from src.domain import jobs
 from src.domain.developers import webhooks as wh
 
+
 def test_outbound_webhooks_signed_retried_replayed(api, db, app, monkeypatch):
     app.config["WEBHOOK_ALLOW_PRIVATE_TARGETS"] = True
     attempts = []

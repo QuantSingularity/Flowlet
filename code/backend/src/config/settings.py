@@ -165,6 +165,7 @@ class ProductionConfig(Config):
     """Production configuration with enhanced security"""
 
     ENV_NAME = "production"
+    AUTO_CREATE_TABLES = False  # schema comes from Alembic migrations
 
     DEBUG = False
     TESTING = False
@@ -188,6 +189,11 @@ class ProductionConfig(Config):
         if not secret or secret.startswith("dev-"):
             errors.append(
                 "SECRET_KEY must be set to a strong random value in production."
+            )
+        jwt_secret = os.environ.get("JWT_SECRET_KEY", "")
+        if len(jwt_secret) < 32 or jwt_secret.startswith(("dev-", "test-")):
+            errors.append(
+                "JWT_SECRET_KEY must be a random value of at least 32 characters in production."
             )
         if errors:
             raise ValueError(f"Configuration errors: {', '.join(errors)}")

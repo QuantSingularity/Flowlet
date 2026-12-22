@@ -1,4 +1,4 @@
-import random
+import secrets
 import string
 import uuid
 from datetime import datetime, timezone
@@ -150,7 +150,7 @@ class Transaction(Base):
         """Generate a unique transaction ID"""
         date_str = datetime.now(timezone.utc).strftime("%Y%m%d")
         random_str = "".join(
-            random.choices(string.ascii_uppercase + string.digits, k=8)
+            secrets.choice(string.ascii_uppercase + string.digits) for _ in range(8)
         )
         return f"TXN-{date_str}-{random_str}"
 

@@ -3,7 +3,7 @@ Card management routes
 """
 
 import hashlib
-import random
+import secrets
 import string
 import uuid
 from datetime import datetime, timezone
@@ -27,7 +27,7 @@ card_bp = Blueprint("card", __name__, url_prefix="/card")
 
 
 def _random_digits(n: int) -> str:
-    return "".join(random.choices(string.digits, k=n))
+    return "".join(secrets.choice(string.digits) for _ in range(n))
 
 
 def _card_hash(token: str) -> str:

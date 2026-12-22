@@ -181,7 +181,6 @@ def _wallets(api_client, n=2):
 def test_api_requires_idempotency_key(api, app):
     from src.domain.fraud.screen import StaticScreener
     from src.domain.payments.service import PaymentService
-    from src.models.database import db
 
     app.config["PAYMENT_SERVICE_FACTORY"] = lambda s: PaymentService(s, screener=StaticScreener(5))
     c = api()
@@ -243,5 +242,5 @@ def test_api_rejects_missing_and_foreign_org(api, client):
     c = api()
     assert client.get("/api/v2/payments").status_code == 401
     r = client.get("/api/v2/payments", headers={"Authorization": f"Bearer {c.token}",
-                                               "X-Flowlet-Org": "org_doesnotexist"})
+                                                "X-Flowlet-Org": "org_doesnotexist"})
     assert r.status_code == 404

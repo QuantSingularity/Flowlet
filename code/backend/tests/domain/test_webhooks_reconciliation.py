@@ -100,7 +100,7 @@ def test_reconciliation_resolves_stuck_processing(db, pending_deposit, ctx, ledg
 
 def test_reconciliation_flags_mismatch_and_missing(db, ledger, ctx, make_service):
     w = ledger.create_wallet(ctx, "EUR", owner_ref="c")
-    p = make_service().deposit(ctx, w.id, 10_000, "EUR", metadata={"simulate_amount_minor": 9_000})
+    make_service().deposit(ctx, w.id, 10_000, "EUR", metadata={"simulate_amount_minor": 9_000})
     gone = make_service().deposit(ctx, w.id, 5_000, "EUR")
     from src.domain.providers.sandbox import SandboxOperation
 

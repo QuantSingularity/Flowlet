@@ -550,10 +550,6 @@ class EncryptionService:
             hash_obj = hashlib.sha256(data)
         elif algorithm == "sha512":
             hash_obj = hashlib.sha512(data)
-        elif algorithm == "sha1":
-            hash_obj = hashlib.sha1(data)
-        elif algorithm == "md5":
-            hash_obj = hashlib.md5(data)
         else:
             raise ValueError(f"Unsupported hash algorithm: {algorithm}")
         return hash_obj.hexdigest()

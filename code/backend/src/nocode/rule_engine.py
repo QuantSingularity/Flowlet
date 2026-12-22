@@ -626,11 +626,12 @@ class RuleEngine:
         self, logic_expression: str, condition_results: List[bool]
     ) -> bool:
         """Evaluate custom condition logic expression."""
-        expression = logic_expression
-        for i, result in enumerate(condition_results):
-            expression = expression.replace(f"C{i}", str(result))
-        try:
-            return eval(expression.replace("AND", "and").replace("OR", "or"))
+        from ..domain.workflows.expr import evaluate
+
+        expression = logic_expression.replace("AND", "and").replace("OR", "or")
+        names = {f"C{i}": bool(result) for i, result in enumerate(condition_results)}
+        try:  # safe AST evaluator: no calls, attributes or builtins
+            return bool(evaluate(expression, names))
         except Exception:
             return False
 
@@ -659,7 +660,9 @@ class RuleEngine:
         formula = action.parameters.get("formula", "")
         result_field = action.parameters.get("result_field", "calculated_value")
         try:
-            result = eval(formula, {"__builtins__": {}}, data)
+            from ..domain.workflows.expr import evaluate
+
+            result = evaluate(formula, data)
             data[result_field] = result
             self.logger.info(f"Calculated {result_field} = {result}")
         except Exception as e:
