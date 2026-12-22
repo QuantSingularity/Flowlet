@@ -154,3 +154,10 @@ html.console-theme .react-flow__node {
   animation: console-pulse 1.4s ease-in-out infinite;
   border-radius: 4px;
 }
+
+@keyframes console-sheet-in {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+.sheet-in { animation: console-sheet-in 0.2s ease-out; }
+@media (prefers-reduced-motion: reduce) { .sheet-in { animation: none; } }

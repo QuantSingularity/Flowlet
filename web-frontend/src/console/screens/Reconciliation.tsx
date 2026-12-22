@@ -43,7 +43,7 @@ export default function Reconciliation() {
     <div>
       <PageHeader title="Reconciliation" description="Compares the ledger and payment records with what providers reported, and lists every difference for someone to resolve."
         actions={<Btn variant="primary" icon={<Play className="h-3.5 w-3.5" />} busy={busy} onClick={start}>Run now</Btn>} />
-      <div className="grid gap-4 lg:grid-cols-[300px_1fr]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
         <Card title="Runs" pad={false}>
           {runs.data?.data.length === 0 ? <EmptyState title="No runs yet" body="Run a reconciliation to compare provider events with the ledger." /> : (
             <ul>
@@ -64,9 +64,9 @@ export default function Reconciliation() {
         </Card>
         <div className="space-y-4">
           {tiles.length > 0 && (
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(140px,1fr))]">
               {tiles.map(([k, v]) => (
-                <div key={k} className="rounded-lg border border-c-border bg-c-raised px-3 py-2">
+                <div key={k} className="rounded-xl border border-c-border bg-c-raised px-3.5 py-2.5">
                   <div className="text-[10.5px] uppercase tracking-wider text-c-faint">{k.replace(/_/g, " ")}</div>
                   <div className="num text-[18px] font-semibold">{v}</div>
                 </div>
@@ -82,7 +82,7 @@ export default function Reconciliation() {
                 { key: "x", header: "External ref", render: (i) => <span className="num text-[12px] text-c-muted">{i.external_ref ?? "—"}</span> },
                 { key: "in", header: "Ledger", align: "right", render: (i) => <Money amount={i.internal_amount} currency={i.currency} /> },
                 { key: "pr", header: "Provider", align: "right", render: (i) => <Money amount={i.provider_amount} currency={i.currency} /> },
-                { key: "d", header: "Detail", render: (i) => <span className="text-[12px] text-c-muted">{i.detail}</span> },
+                { key: "d", header: "Detail", className: "min-w-[220px] whitespace-normal", render: (i) => <span className="text-[12px] text-c-muted">{i.detail}</span> },
                 { key: "r", header: "", align: "right", render: (i) => i.resolution === "open"
                   ? <Btn size="sm" onClick={(e) => { e.stopPropagation(); setResolving(i); }}>Resolve</Btn>
                   : <span className="text-[11px] text-c-faint">{i.resolution}{i.resolved_by ? ` · ${i.resolved_by}` : ""}</span> },

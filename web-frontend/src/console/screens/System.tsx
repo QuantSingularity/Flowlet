@@ -22,13 +22,13 @@ export default function System() {
     <div>
       <PageHeader title="System" description="Live status of the services this organization depends on. API latency is measured by this server process over the last 15 minutes."
         actions={<Btn size="sm" onClick={() => { q.reload(); health.reload(); }}>Refresh</Btn>} />
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(150px,1fr))] [&>:last-child:nth-child(odd)]:col-span-2 sm:[&>:last-child:nth-child(odd)]:col-span-1">
         <Stat loading={health.loading} label="API" value={<StatusBadge status={health.data?.status ?? "unavailable"} />} hint={`up ${up} min (this process)`} />
         <Stat loading={health.loading} label="Database" value={<StatusBadge status={health.data?.database ?? "unavailable"} />} />
         <Stat loading={q.loading} label="API p95" value={s?.api.p95_ms !== null && s?.api.p95_ms !== undefined ? `${s.api.p95_ms}ms` : "—"} hint={s ? `${s.api.requests} requests · ${pct(s.api.error_rate)} 5xx` : undefined} />
         <Stat loading={q.loading} label="Ledger" value={<StatusBadge status={s ? (s.ledger.ok ? "ok" : "failed") : undefined} />} hint={s && !s.ledger.ok ? `${s.ledger.issues.length} issue(s)` : "balanced, projections match"} />
       </div>
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card title="Background jobs" subtitle="Run `flask worker` to process them">
           <dl className="space-y-2 text-[13px]">
             {s && Object.entries(s.jobs).map(([k, v]) => (

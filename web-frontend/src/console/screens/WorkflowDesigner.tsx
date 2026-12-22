@@ -247,33 +247,33 @@ function Designer() {
   if (!d) return <div className="skeleton h-[560px]" />;
 
   return (
-    <div className="-mx-6 -my-6 flex h-[calc(100vh-72px)] flex-col">
-      <div className="flex flex-wrap items-center gap-3 border-b border-c-border px-5 py-2.5">
+    <div className="-mx-4 -mt-5 flex flex-col sm:-mx-6 sm:-mt-6 lg:-mb-8 lg:h-[calc(100dvh-72px)]">
+      <div className="flex flex-wrap items-center gap-2 border-b border-c-border px-4 py-2.5 sm:gap-3 sm:px-5">
         <Link to="/app/workflows" className="text-c-muted hover:text-c-text" aria-label="Back to workflows"><ArrowLeft className="h-4 w-4" /></Link>
         <span className="text-[14px] font-semibold">{d.name}</span>
         <StatusBadge status={d.status} />
         {d.versions[0] && <Badge>v{d.versions[0].number}</Badge>}
         {dirty && <span className="text-[11px] text-c-amber">unsaved changes</span>}
-        <div className="ml-auto flex items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
           {!readOnly && <Btn size="sm" icon={<Save className="h-3.5 w-3.5" />} busy={busy} onClick={() => save()}>Save draft</Btn>}
           {can("workflows:run") && <Btn size="sm" icon={<Play className="h-3.5 w-3.5" />} onClick={() => setRunOpen("simulate")}>Simulate</Btn>}
           {can("workflows:run") && d.active_version_id && <Btn size="sm" onClick={() => setRunOpen("live")}>Run live</Btn>}
           {!readOnly && <Btn size="sm" variant="primary" icon={<Rocket className="h-3.5 w-3.5" />} busy={busy} onClick={publish}>Publish</Btn>}
         </div>
       </div>
-      <div className="flex min-h-0 flex-1">
+      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {!readOnly && (
-          <aside className="console-scroll w-[170px] shrink-0 overflow-y-auto border-r border-c-border bg-c-raised p-3" aria-label="Step palette">
-            <div className="mb-2 text-[10.5px] uppercase tracking-wider text-c-faint">Add a step</div>
+          <aside className="console-scroll flex shrink-0 gap-1 overflow-x-auto border-b border-c-border bg-c-raised p-2 lg:block lg:w-[170px] lg:overflow-y-auto lg:border-b-0 lg:border-r lg:p-3" aria-label="Step palette">
+            <div className="mb-2 hidden text-[10.5px] uppercase tracking-wider text-c-faint lg:block">Add a step</div>
             {KINDS.map((k) => (
-              <button key={k.type} onClick={() => addNode(k)} className="mb-1 flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left hover:bg-c-hover">
+              <button key={k.type} onClick={() => addNode(k)} className="flex shrink-0 items-start gap-2 rounded-md border border-c-border px-2 py-1.5 text-left hover:bg-c-hover lg:mb-1 lg:w-full lg:border-0">
                 <k.icon className="mt-0.5 h-3.5 w-3.5 text-c-sky" />
-                <span><span className="block text-[12.5px]">{k.label}</span><span className="block text-[10.5px] text-c-faint">{k.hint}</span></span>
+                <span><span className="block whitespace-nowrap text-[12.5px]">{k.label}</span><span className="hidden text-[10.5px] text-c-faint lg:block">{k.hint}</span></span>
               </button>
             ))}
           </aside>
         )}
-        <div className="relative min-w-0 flex-1">
+        <div className="relative h-[60dvh] min-w-0 shrink-0 lg:h-auto lg:flex-1 lg:shrink">
           <ReactFlow nodes={shown} edges={edges} nodeTypes={nodeTypes} onNodesChange={(c) => { onNodesChange(c); if (c.toArray().some((x) => x.type === "position" || x.type === "remove")) setDirty(true); }}
             onEdgesChange={(c) => { onEdgesChange(c); if (c.toArray().some((x) => x.type === "remove")) setDirty(true); }}
             onConnect={readOnly ? undefined : onConnect} onNodeClick={(_, n) => setSelected(n.id)} onPaneClick={() => setSelected(null)}
@@ -288,7 +288,7 @@ function Designer() {
             </div>
           )}
         </div>
-        <aside className="console-scroll w-[270px] shrink-0 overflow-y-auto border-l border-c-border bg-c-raised" aria-label="Step settings">
+        <aside className="console-scroll shrink-0 border-t border-c-border bg-c-raised lg:w-[270px] lg:overflow-y-auto lg:border-l lg:border-t-0" aria-label="Step settings">
           <ConfigPanel node={sel} onChange={updateConfig} onDelete={removeSelected} triggerEvents={meta.data?.trigger_events ?? []} readOnly={readOnly} />
           <div className="border-t border-c-border p-4">
             <div className="mb-2 flex items-center gap-1.5 text-[10.5px] uppercase tracking-wider text-c-faint"><GitFork className="h-3 w-3" /> Versions</div>

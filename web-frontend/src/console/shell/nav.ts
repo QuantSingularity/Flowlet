@@ -55,3 +55,9 @@ export const QUICK_ACTIONS = [
   { label: "Run reconciliation", to: "/app/reconciliation?run=1", icon: Scale, perm: "recon:run" },
   { label: "Open review queue", to: "/app/fraud", icon: ListChecks, perm: "fraud:read" },
 ];
+
+/** Phone bottom bar: the first four of these the role may use, then "More". */
+const BOTTOM = ["/app", "/app/payments", "/app/fraud", "/app/accounts", "/app/ledger"];
+export const BOTTOM_NAV: NavItem[] = BOTTOM
+  .map((to) => NAV.flatMap((g) => g.items).find((i) => i.to === to))
+  .filter((i): i is NavItem => Boolean(i));

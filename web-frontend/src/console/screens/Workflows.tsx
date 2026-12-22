@@ -38,7 +38,7 @@ export default function Workflows() {
     <div>
       <PageHeader title="Workflows" description="Automate operations with versioned flows. Money-moving steps go through the same screening, limits and ledger as any payment."
         actions={can("workflows:manage") && <Btn variant="primary" icon={<Plus className="h-3.5 w-3.5" />} onClick={() => setCreating(true)}>New workflow</Btn>} />
-      <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
         <Card pad={false} title="Workflows">
           <DataTable<Definition> rows={list.data?.data} loading={list.loading} error={list.error} onRetry={list.reload} rowKey={(d) => d.id}
             onRowClick={(d) => navigate(`/app/workflows/${d.id}`)}
@@ -122,7 +122,7 @@ export function WorkflowRunView() {
         </Card>
       )}
       {r.error && <div className="mb-4 rounded-md bg-c-red-soft px-4 py-2.5 text-[12.5px] text-c-red">{r.error}</div>}
-      <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
         <Card title="Steps" pad={false}>
           <ol>
             {(r.steps ?? []).map((s) => (

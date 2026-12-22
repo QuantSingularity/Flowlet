@@ -167,7 +167,7 @@ export default function PaymentTrace() {
           {canReverse && <Btn variant="danger" onClick={() => setDialog("reverse")}>Reverse</Btn>}
         </>}
       />
-      <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <Card title="Trace" subtitle="Every event that touched this payment, in order">
           {nodes.length ? <ol>{nodes.map((n, i) => <TimelineNode key={i} node={n} last={i === nodes.length - 1} />)}</ol>
             : <p className="text-c-muted">No events recorded.</p>}

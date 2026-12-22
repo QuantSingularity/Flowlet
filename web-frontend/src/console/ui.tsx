@@ -1,8 +1,9 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { AlertTriangle, Check, Copy, Inbox, Loader2, RefreshCw } from "lucide-react";
+import { AlertTriangle, Check, Copy, Inbox, Loader2, RefreshCw, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { useResponsive } from "@/hooks/useResponsive";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -218,13 +219,13 @@ export function PageHeader({ title, description, actions, eyebrow }: {
   eyebrow?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-3 pb-5">
+    <div className="flex flex-col gap-3 pb-5 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:pb-6">
       <div className="min-w-0">
-        {eyebrow && <div className="mb-1 text-[11px] uppercase tracking-[0.08em] text-c-faint">{eyebrow}</div>}
-        <h1 className="text-[20px] font-semibold tracking-tight text-c-text">{title}</h1>
-        {description && <p className="mt-1 max-w-2xl text-[13px] text-c-muted">{description}</p>}
+        {eyebrow && <div className="mb-1.5 truncate text-[11px] font-medium uppercase tracking-[0.1em] text-c-faint">{eyebrow}</div>}
+        <h1 className="text-[22px] font-semibold tracking-tight text-c-text sm:text-[24px]">{title}</h1>
+        {description && <p className="mt-1.5 max-w-2xl text-[13px] leading-relaxed text-c-muted">{description}</p>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2 [&>*]:shrink-0">{actions}</div>}
     </div>
   );
 }
@@ -238,14 +239,14 @@ export function Card({ title, actions, children, className, pad = true, subtitle
   pad?: boolean;
 }) {
   return (
-    <section className={cn("rounded-lg border border-c-border bg-c-raised", className)}>
+    <section className={cn("min-w-0 overflow-hidden rounded-xl border border-c-border bg-c-raised shadow-[0_1px_2px_rgb(0_0_0/0.12)]", className)}>
       {(title || actions) && (
-        <header className="flex items-center justify-between gap-2 border-b border-c-border px-4 py-2.5">
-          <div>
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-c-border px-4 py-3">
+          <div className="min-w-0">
             <h2 className="text-[13px] font-semibold text-c-text">{title}</h2>
             {subtitle && <p className="text-[11px] text-c-faint">{subtitle}</p>}
           </div>
-          {actions && <div className="flex items-center gap-2">{actions}</div>}
+          {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </header>
       )}
       <div className={pad ? "p-4" : ""}>{children}</div>
@@ -261,15 +262,62 @@ export function Stat({ label, value, hint, tone, loading }: {
   loading?: boolean;
 }) {
   return (
-    <div className="rounded-lg border border-c-border bg-c-raised px-4 py-3">
-      <div className="text-[11px] uppercase tracking-[0.06em] text-c-faint">{label}</div>
+    <div className="relative min-w-0 overflow-hidden rounded-xl border border-c-border bg-c-raised px-4 py-3.5 shadow-[0_1px_2px_rgb(0_0_0/0.12)]">
+      <div className={cn("absolute inset-x-0 top-0 h-[2px]", {
+        "bg-c-green/70": tone === "green", "bg-c-amber/80": tone === "amber", "bg-c-red/80": tone === "red",
+        "bg-c-sky/70": tone === "sky", "bg-c-border": !tone || tone === "neutral",
+      })} aria-hidden="true" />
+      <div className="truncate text-[10.5px] font-medium uppercase tracking-[0.08em] text-c-faint sm:text-[11px]">{label}</div>
       {loading ? <div className="skeleton mt-2 h-6 w-24" /> : (
-        <div className={cn("mt-1 num text-[22px] font-semibold leading-tight text-c-text", {
+        <div className={cn("mt-1.5 num truncate text-[19px] font-semibold leading-tight text-c-text sm:text-[22px]", {
           "text-c-green": tone === "green", "text-c-amber": tone === "amber", "text-c-red": tone === "red",
           "text-c-sky": tone === "sky",
         })}>{value}</div>
       )}
-      {hint && <div className="mt-0.5 text-[11px] text-c-muted">{hint}</div>}
+      {hint && <div className="mt-1 text-[11px] text-c-muted">{hint}</div>}
+    </div>
+  );
+}
+
+/**
+ * A detail panel beside a list. On desktop it is a card in the side column; below
+ * that it opens as a bottom sheet once something is selected.
+ */
+export function DetailPane({ open, title, onClose, placeholder, actions, children }: {
+  open: boolean;
+  title: React.ReactNode;
+  onClose: () => void;
+  placeholder?: React.ReactNode;
+  actions?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  const { isDesktop } = useResponsive();
+  if (isDesktop) {
+    return (
+      <Card title={title} actions={actions} className="lg:sticky lg:top-0 lg:self-start">
+        {open ? children : placeholder ?? null}
+      </Card>
+    );
+  }
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col justify-end">
+      <div className="absolute inset-0 bg-black/55 backdrop-blur-[2px]" onClick={onClose} aria-hidden="true" />
+      <section role="dialog" aria-modal="true" aria-label={typeof title === "string" ? title : "Details"}
+        className="relative flex max-h-[88dvh] flex-col rounded-t-2xl border-t border-c-border bg-c-raised shadow-2xl sheet-in">
+        <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-c-border" aria-hidden="true" />
+        <header className="flex items-center justify-between gap-2 border-b border-c-border px-4 py-3">
+          <h2 className="min-w-0 truncate text-[14px] font-semibold">{title}</h2>
+          <div className="flex items-center gap-2">
+            {actions}
+            <button type="button" onClick={onClose} aria-label="Close"
+              className="flex h-8 w-8 items-center justify-center rounded-md text-c-muted hover:bg-c-hover hover:text-c-text">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </header>
+        <div className="console-scroll overflow-y-auto p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">{children}</div>
+      </section>
     </div>
   );
 }
@@ -280,7 +328,7 @@ export function SegTabs<T extends string>({ value, onChange, items }: {
   items: { value: T; label: React.ReactNode; count?: number }[];
 }) {
   return (
-    <div role="tablist" className="inline-flex rounded-md border border-c-border bg-c-bg p-0.5">
+    <div role="tablist" className="console-scroll inline-flex max-w-full overflow-x-auto rounded-md border border-c-border bg-c-bg p-0.5">
       {items.map((it) => (
         <button
           key={it.value}
@@ -288,7 +336,7 @@ export function SegTabs<T extends string>({ value, onChange, items }: {
           type="button"
           aria-selected={value === it.value}
           onClick={() => onChange(it.value)}
-          className={cn("rounded px-2.5 py-1 text-[12px] font-medium transition-colors",
+          className={cn("shrink-0 whitespace-nowrap rounded px-2.5 py-1 text-[12px] font-medium transition-colors",
             value === it.value ? "bg-c-surface text-c-text shadow-sm" : "text-c-muted hover:text-c-text")}
         >
           {it.label}
@@ -364,16 +412,20 @@ export function DataTable<T>({ columns, rows, loading, error, onRetry, empty, on
   rowKey: (row: T) => string;
   dense?: boolean;
 }) {
+  const { isMobile } = useResponsive();
   if (error) return <ErrorState error={error} onRetry={onRetry} />;
+  if (isMobile) {
+    return <CardList columns={columns} rows={rows} loading={loading} empty={empty} onRowClick={onRowClick} rowKey={rowKey} />;
+  }
   const align = (a?: string) => (a === "right" ? "text-right" : a === "center" ? "text-center" : "text-left");
   return (
     <div className="console-scroll overflow-x-auto">
       <table className="w-full border-collapse text-[13px]">
         <thead>
-          <tr className="border-b border-c-border">
+          <tr className="border-b border-c-border bg-c-bg/40">
             {columns.map((c) => (
               <th key={c.key} scope="col" className={cn(
-                "whitespace-nowrap px-3 py-2 text-[11px] font-medium uppercase tracking-[0.06em] text-c-faint",
+                "whitespace-nowrap px-3 py-2.5 text-[10.5px] font-medium uppercase tracking-[0.08em] text-c-faint first:pl-4 last:pr-4",
                 align(c.align), c.className)}>
                 {c.header}
               </th>
@@ -391,11 +443,11 @@ export function DataTable<T>({ columns, rows, loading, error, onRetry, empty, on
               <tr
                 key={rowKey(r)}
                 onClick={onRowClick ? () => onRowClick(r) : undefined}
-                className={cn("border-b border-c-border/60 last:border-0",
+                className={cn("border-b border-c-border/60 transition-colors last:border-0",
                   onRowClick && "cursor-pointer hover:bg-c-hover")}
               >
                 {columns.map((c) => (
-                  <td key={c.key} className={cn(dense ? "px-3 py-1.5" : "px-3 py-2", align(c.align), c.className)}>
+                  <td key={c.key} className={cn("whitespace-nowrap px-3 first:pl-4 last:pr-4", dense ? "py-2" : "py-2.5", align(c.align), c.className)}>
                     {c.render(r)}
                   </td>
                 ))}
@@ -405,6 +457,45 @@ export function DataTable<T>({ columns, rows, loading, error, onRetry, empty, on
       </table>
       {!loading && rows && rows.length === 0 && (empty ?? <EmptyState title="Nothing here yet" />)}
     </div>
+  );
+}
+
+/** Phone layout for DataTable: one card per row, the first column as its title. */
+function CardList<T>({ columns, rows, loading, empty, onRowClick, rowKey }: {
+  columns: Column<T>[];
+  rows: T[] | null | undefined;
+  loading?: boolean;
+  empty?: React.ReactNode;
+  onRowClick?: (row: T) => void;
+  rowKey: (row: T) => string;
+}) {
+  if (loading && !rows?.length) {
+    return <div className="space-y-2 p-3">{[0, 1, 2].map((i) => <div key={i} className="skeleton h-20" />)}</div>;
+  }
+  if (!rows?.length) return <>{empty ?? <EmptyState title="Nothing here yet" />}</>;
+  const [head, ...rest] = columns;
+  const labelled = rest.filter((c) => c.header !== "" && c.header !== null);
+  const bare = rest.filter((c) => c.header === "" || c.header === null);
+  return (
+    <ul role="list" className="divide-y divide-c-border/70">
+      {rows.map((r) => (
+        <li key={rowKey(r)} onClick={onRowClick ? () => onRowClick(r) : undefined}
+          className={cn("px-4 py-3", onRowClick && "cursor-pointer active:bg-c-hover")}>
+          <div className="mb-2 min-w-0 text-[13px] font-medium">{head.render(r)}</div>
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
+            {labelled.map((c) => (
+              <div key={c.key} className="min-w-0">
+                <dt className="text-[10px] font-medium uppercase tracking-[0.08em] text-c-faint">{c.header}</dt>
+                <dd className="mt-0.5 min-w-0 truncate text-[12.5px]">{c.render(r)}</dd>
+              </div>
+            ))}
+          </dl>
+          {bare.length > 0 && (
+            <div className="mt-2.5 flex flex-wrap items-center gap-2">{bare.map((c) => <span key={c.key}>{c.render(r)}</span>)}</div>
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }
 

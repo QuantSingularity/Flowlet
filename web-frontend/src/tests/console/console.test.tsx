@@ -137,6 +137,43 @@ describe("console shell", () => {
     expect(document.documentElement.classList.contains("console-theme")).toBe(true);
   });
 
+  it("opens the menu drawer from the top bar and closes it after navigating", async () => {
+    mockApi({ ...orgRoutes(), "/metrics/overview": { currencies: [], series: [], pending_reviews: 0, fraud: null, jobs: { queued: 0, running: 0, dead: 0 }, api: { requests: 0, p95_ms: null } } });
+    renderConsole("/app", <Overview />);
+    const nav = await screen.findByRole("navigation", { name: "Console" });
+    expect(nav).toHaveAttribute("data-open", "false");
+    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    expect(nav).toHaveAttribute("data-open", "true");
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(nav).toHaveAttribute("data-open", "false");
+    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    fireEvent.click(within(nav).getByText("Payments"));
+    await waitFor(() => expect(nav).toHaveAttribute("data-open", "false"));
+  });
+
+  it("shows a bottom bar with the destinations a role may use", async () => {
+    mockApi({ ...orgRoutes(["payments:read", "wallets:read"], "viewer"),
+      "/metrics/overview": { currencies: [], series: [], pending_reviews: 0, fraud: null, jobs: { queued: 0, running: 0, dead: 0 }, api: { requests: 0, p95_ms: null } } });
+    renderConsole("/app", <Overview />);
+    const quick = await screen.findByRole("navigation", { name: "Quick" });
+    expect(within(quick).getByRole("link", { name: /Overview/ })).toBeInTheDocument();
+    expect(within(quick).getByRole("link", { name: /Payments/ })).toBeInTheDocument();
+    expect(within(quick).queryByRole("link", { name: /Fraud/ })).not.toBeInTheDocument();
+    expect(within(quick).getByRole("button", { name: "More" })).toBeInTheDocument();
+  });
+
+  it("remembers the overview date range", async () => {
+    const calls = mockApi({ ...orgRoutes(), "/metrics/overview": { currencies: [], series: [], pending_reviews: 0, fraud: null, jobs: { queued: 0, running: 0, dead: 0 }, api: { requests: 0, p95_ms: null } } });
+    const first = renderConsole("/app", <Overview />);
+    fireEvent.click(await screen.findByRole("tab", { name: "90d" }));
+    await waitFor(() => expect(calls.some((c) => c.url.includes("days=90"))).toBe(true));
+    first.unmount();
+    calls.length = 0;
+    renderConsole("/app", <Overview />);
+    expect(await screen.findByRole("tab", { name: "90d" })).toHaveAttribute("aria-selected", "true");
+    await waitFor(() => expect(calls.some((c) => c.url.includes("/metrics/overview?days=90"))).toBe(true));
+  });
+
   it("shows an error state instead of fake data when the API fails", async () => {
     mockApi({ ...orgRoutes(), "/metrics/overview": () => { throw new Error("boom"); } });
     renderConsole("/app", <Overview />);

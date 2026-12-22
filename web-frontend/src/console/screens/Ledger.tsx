@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { CheckCircle2, XCircle } from "lucide-react";
 
 import { useV2 } from "../hooks";
-import { Badge, Card, DataTable, EmptyState, ErrorState, IdChip, Money, PageHeader, SegTabs } from "../ui";
+import { Badge, Card, DataTable, DetailPane, EmptyState, ErrorState, IdChip, Money, PageHeader, SegTabs } from "../ui";
 import { fmtDate } from "../format";
 
 type Posting = { account_code: string; account_name: string; direction: string; amount: string; currency: string };
@@ -40,7 +40,7 @@ function Journal({ selected, onSelect }: { selected: string | null; onSelect: (i
   const one = useV2<Entry>(selected ? `/ledger/entries/${selected}` : null);
   const entry = one.data;
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_400px]">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
       <Card pad={false}>
         <DataTable<Entry> rows={q.data?.data} loading={q.loading} error={q.error} onRetry={q.reload} rowKey={(e) => e.id} dense
           onRowClick={(e) => onSelect(e.id)}
@@ -57,9 +57,9 @@ function Journal({ selected, onSelect }: { selected: string | null; onSelect: (i
             } },
           ]} />
       </Card>
-      <Card title="Entry detail">
-        {!selected ? <p className="text-[13px] text-c-muted">Select an entry to see its postings.</p>
-          : one.error ? <ErrorState error={one.error} />
+      <DetailPane open={!!selected} title="Entry detail" onClose={() => onSelect(null)}
+        placeholder={<p className="text-[13px] text-c-muted">Select an entry to see its postings.</p>}>
+        {one.error ? <ErrorState error={one.error} />
           : !entry ? <div className="skeleton h-32" /> : (
             <div className="space-y-3 text-[12.5px]">
               <div className="flex justify-between"><span className="text-c-muted">Entry</span><IdChip id={entry.id} short={false} /></div>
@@ -69,7 +69,7 @@ function Journal({ selected, onSelect }: { selected: string | null; onSelect: (i
               {entry.memo && <p className="text-c-muted">{entry.memo}</p>}
               <table className="w-full text-[12px]">
                 <thead><tr className="border-b border-c-border text-[10.5px] uppercase tracking-wider text-c-faint">
-                  <th className="py-1.5 text-left font-medium">Account</th><th className="py-1.5 text-right font-medium">Debit</th><th className="py-1.5 text-right font-medium">Credit</th>
+                  <th className="py-1.5 text-left font-medium">Account</th><th className="py-1.5 pl-3 text-right font-medium">Debit</th><th className="py-1.5 pl-3 text-right font-medium">Credit</th>
                 </tr></thead>
                 <tbody>
                   {entry.postings.map((p, i) => (
@@ -83,7 +83,7 @@ function Journal({ selected, onSelect }: { selected: string | null; onSelect: (i
               </table>
             </div>
           )}
-      </Card>
+      </DetailPane>
     </div>
   );
 }

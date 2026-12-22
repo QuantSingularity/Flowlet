@@ -93,7 +93,7 @@ function AuditLog() {
           { key: "a", header: "Action", render: (a) => <span className="num text-[12px]">{a.action}</span> },
           { key: "who", header: "Actor", render: (a) => <span className="num text-[12px] text-c-muted">{a.actor_type}:{a.actor_id?.slice(0, 14)}</span> },
           { key: "t", header: "Target", render: (a) => <span className="num text-[12px] text-c-muted">{a.target_type ? `${a.target_type} ${a.target_id?.slice(0, 16) ?? ""}` : "—"}</span> },
-          { key: "s", header: "Detail", render: (a) => <span className="line-clamp-1 num text-[11px] text-c-faint">{JSON.stringify(a.summary)}</span> },
+          { key: "s", header: "Detail", className: "max-w-[360px] whitespace-normal", render: (a) => <span className="line-clamp-1 num text-[11px] text-c-faint">{JSON.stringify(a.summary)}</span> },
         ]} />
     </Card>
   );

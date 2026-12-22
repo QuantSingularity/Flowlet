@@ -54,7 +54,7 @@ export default function AssistantPanel({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <aside className="flex h-full w-[340px] shrink-0 flex-col border-l border-c-border bg-c-raised" aria-label="Assistant">
+    <aside className="fixed inset-y-0 right-0 z-50 flex h-full w-full max-w-[380px] shrink-0 flex-col border-l border-c-border bg-c-raised shadow-2xl xl:static xl:w-[340px] xl:shadow-none" aria-label="Assistant">
       <header className="flex items-center justify-between border-b border-c-border px-4 py-3">
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-c-sky" />

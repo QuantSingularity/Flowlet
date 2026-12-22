@@ -116,12 +116,12 @@ export function WalletDetail() {
           {can("payments:create") && !frozen && <Btn variant="primary" onClick={() => setPaying(true)}>New payment</Btn>}
           {can("wallets:manage") && <Btn variant={frozen ? "secondary" : "danger"} icon={frozen ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />} onClick={() => setFreeze(true)}>{frozen ? "Unfreeze" : "Freeze"}</Btn>}
         </>} />
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(150px,1fr))] [&>:last-child:nth-child(odd)]:col-span-2 sm:[&>:last-child:nth-child(odd)]:col-span-1">
         <Stat label="Balance" value={<Money amount={wallet.balance} currency={wallet.currency} size="xl" />} />
         <Stat label="Daily limit" value={wallet.daily_limit ? <Money amount={wallet.daily_limit} currency={wallet.currency} size="xl" /> : "none"} />
         <Stat label="Ledger account" value={<IdChip id={wallet.ledger_account_id} />} hint="liability: funds held for the customer" />
       </div>
-      <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
         <Card title="Statement" subtitle="Postings on this wallet's ledger account, newest first" pad={false}>
           <DataTable<StatementRow> rows={st.data?.data} loading={st.loading} error={st.error} rowKey={(r) => r.entry_id + r.posted_at} dense
             empty={<EmptyState title="No postings yet" body="Fund the wallet with a deposit." />}

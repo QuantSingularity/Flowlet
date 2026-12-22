@@ -5,7 +5,7 @@ import { ScanSearch } from "lucide-react";
 import { patch, post } from "../api";
 import { useConsole } from "../useConsole";
 import { useAction, useV2 } from "../hooks";
-import { Btn, Card, DataTable, EmptyState, Field, Input, Modal, PageHeader, SegTabs, Select, SimulatedTag, StatusBadge, Textarea } from "../ui";
+import { Btn, Card, DataTable, DetailPane, EmptyState, Field, Input, Modal, PageHeader, SegTabs, Select, SimulatedTag, StatusBadge, Textarea } from "../ui";
 import { fmtDate, timeAgo } from "../format";
 
 type Screening = { id: string; subject: string; subject_type: string; status: string; provider: string; simulated: boolean;
@@ -41,7 +41,7 @@ export default function Compliance() {
       <div className="mb-3">
         <SegTabs value={tab} onChange={setTab} items={[{ value: "active", label: "Active cases" }, { value: "closed", label: "Closed" }, { value: "screenings", label: "Screenings" }]} />
       </div>
-      <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
         <Card pad={false}>
           {tab === "screenings" ? (
             <DataTable<Screening> rows={screenings.data?.data} loading={screenings.loading} error={screenings.error} rowKey={(s) => s.id}
@@ -59,34 +59,39 @@ export default function Compliance() {
               empty={<EmptyState title={tab === "active" ? "No open cases" : "No closed cases"} />}
               columns={[
                 { key: "s", header: "Subject", render: (c) => <span className="font-medium">{c.subject}</span> },
-                { key: "r", header: "Reason", render: (c) => <span className="line-clamp-1 text-[12px] text-c-muted">{c.reason}</span> },
+                { key: "r", header: "Reason", className: "max-w-[320px] whitespace-normal", render: (c) => <span className="line-clamp-1 text-[12px] text-c-muted">{c.reason}</span> },
                 { key: "st", header: "Status", render: (c) => <span className="flex items-center gap-1.5"><StatusBadge status={c.status} />{c.simulated && <SimulatedTag label="SIM" />}</span> },
                 { key: "a", header: "Assignee", render: (c) => <span className="text-[12px] text-c-muted">{c.assignee ?? "—"}</span> },
                 { key: "w", header: "Opened", align: "right", render: (c) => <span className="text-[12px] text-c-faint">{timeAgo(c.created_at)}</span> },
               ]} />
           )}
         </Card>
-        <CaseDetail c={selected.data} loading={selected.loading} onChanged={() => { selected.reload(); cases.reload(); }} />
+        <CaseDetail c={selectedId ? selected.data : null} loading={selected.loading} onClose={() => setParams({}, { replace: true })}
+          onChanged={() => { selected.reload(); cases.reload(); }} />
       </div>
       <ScreenDialog open={screenOpen} onOpenChange={setScreenOpen} onDone={(caseId) => { setTab(caseId ? "active" : "screenings"); if (caseId) setParams({ case: caseId }); cases.reload(); screenings.reload(); }} />
     </div>
   );
 }
 
-function CaseDetail({ c, loading, onChanged }: { c: CaseT | null; loading: boolean; onChanged: () => void }) {
+function CaseDetail({ c, loading, onChanged, onClose }: { c: CaseT | null; loading: boolean; onChanged: () => void; onClose: () => void }) {
   const { can } = useConsole();
   const [status, setStatus] = useState("");
   const [note, setNote] = useState("");
   const [assignee, setAssignee] = useState("");
   const { busy, run } = useAction();
-  if (!c) return <Card title="Case">{loading ? <div className="skeleton h-32" /> : <p className="text-[13px] text-c-muted">Select a case.</p>}</Card>;
+  if (!c) {
+    return <DetailPane open={false} title="Case" onClose={onClose}
+      placeholder={loading ? <div className="skeleton h-32" /> : <p className="text-[13px] text-c-muted">Select a case.</p>}>{null}</DetailPane>;
+  }
   const options = NEXT[c.status] ?? [];
   const save = async () => {
     const r = await run(() => patch(`/compliance/cases/${c.id}`, { status: status || undefined, note: note || undefined, assignee: assignee || undefined }), "Case updated");
     if (r) { setStatus(""); setNote(""); setAssignee(""); onChanged(); }
   };
   return (
-    <Card title={c.subject} subtitle={c.reason}>
+    <DetailPane open title={c.subject} onClose={onClose}>
+      <p className="mb-2 text-[12px] text-c-faint">{c.reason}</p>
       <div className="mb-3 flex items-center gap-2"><StatusBadge status={c.status} />{c.simulated && <SimulatedTag />}</div>
       {can("compliance:manage") && options.length > 0 && (
         <div className="mb-4 space-y-3">
@@ -113,7 +118,7 @@ function CaseDetail({ c, loading, onChanged }: { c: CaseT | null; loading: boole
           ))}
         </ol>
       </div>
-    </Card>
+    </DetailPane>
   );
 }
 

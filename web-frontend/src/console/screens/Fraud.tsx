@@ -39,14 +39,14 @@ export default function FraudCenter() {
         actions={s && <Badge tone={s.model.mode === "model" ? "sky" : "neutral"} title={s.model.reason}>
           <Cpu className="h-3 w-3" />{s.model.mode === "model" ? `Model ${s.model.version ?? ""}` : "Rules only · no approved model active"}
         </Badge>} />
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(150px,1fr))] [&>:last-child:nth-child(odd)]:col-span-2 sm:[&>:last-child:nth-child(odd)]:col-span-1">
         <Stat loading={stats.loading} label="Open cases" value={s?.open_cases ?? "—"} tone={s?.open_cases ? "amber" : undefined} />
         <Stat loading={stats.loading} label="Screened · 30d" value={s?.screened ?? "—"} hint={s ? `${s.by_band.review} review · ${s.by_band.block} blocked` : undefined} />
         <Stat loading={stats.loading} label="False-positive rate" value={pct(s?.false_positive_rate)} hint={s ? `${s.false_positives} FP · ${s.confirmed_fraud} confirmed` : undefined} />
         <Stat loading={stats.loading} label="Time to resolve" value={s?.mean_minutes_to_resolve !== null && s?.mean_minutes_to_resolve !== undefined ? `${s.mean_minutes_to_resolve}m` : "—"} hint="mean, analyst decisions" />
         <Stat loading={stats.loading} label="Decision latency" value={s?.decision_latency_ms.p95 !== null && s?.decision_latency_ms.p95 !== undefined ? `${s.decision_latency_ms.p95}ms` : "—"} hint={`p50 ${s?.decision_latency_ms.p50 ?? "—"}ms · p95`} />
       </div>
-      <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <Card pad={false} title="Review queue" actions={
           <SegTabs value={status} onChange={setStatus} items={[{ value: "open", label: "Open" }, { value: "escalated", label: "Escalated" }, { value: "closed", label: "Closed" }, { value: "", label: "All" }]} />}>
           <DataTable rows={alerts.data?.data} loading={alerts.loading} error={alerts.error} onRetry={alerts.reload} rowKey={(a) => a.id}
@@ -56,7 +56,7 @@ export default function FraudCenter() {
               { key: "score", header: "Risk", render: (a) => <RiskChip score={a.score} reasons={a.rules} /> },
               { key: "p", header: "Payment", render: (a) => <IdChip id={a.payment_id} /> },
               { key: "amt", header: "Amount", align: "right", render: (a) => <Money amount={a.payment.amount} currency={a.payment.currency} /> },
-              { key: "why", header: "Top reason", render: (a) => <span className="line-clamp-1 text-[12px] text-c-muted">{a.rules[0]?.detail ?? a.explanation}</span> },
+              { key: "why", header: "Top reason", className: "max-w-[320px] whitespace-normal", render: (a) => <span className="line-clamp-1 text-[12px] text-c-muted">{a.rules[0]?.detail ?? a.explanation}</span> },
               { key: "st", header: "Case", render: (a) => <StatusBadge status={a.outcome ?? a.status} /> },
               { key: "w", header: "Age", align: "right", render: (a) => <span className="text-[12px] text-c-faint">{timeAgo(a.created_at)}</span> },
             ]} />
@@ -166,7 +166,7 @@ export function Investigation() {
       <PageHeader eyebrow="Investigation"
         title={<span className="flex items-center gap-3"><Money amount={c.payment.amount} currency={c.payment.currency} size="xl" /><StatusBadge status={c.payment.status} /></span>}
         description={<>Payment <IdChip id={c.payment.id} to={`/app/payments/${c.payment.id}`} /> · <span className="capitalize">{c.payment.type}</span> · {fmtDate(c.payment.created_at)}</>} />
-      <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-4">
           <Card title="Why it was flagged" actions={d && <span className="flex items-center gap-2"><RiskChip score={d.score} /><span className="text-[11px] text-c-faint">{d.model_version === "rules-only" ? "rules only" : d.model_version}</span></span>}>
             {!d ? <p className="text-c-muted">No screening decision recorded.</p> : (
@@ -187,7 +187,7 @@ export function Investigation() {
                 )}
                 <details className="text-[12px]">
                   <summary className="cursor-pointer text-c-faint">Features used</summary>
-                  <div className="mt-2 grid grid-cols-2 gap-x-6 gap-y-1">
+                  <div className="mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-2">
                     {Object.entries(d.features).map(([k, v]) => (
                       <div key={k} className="flex justify-between gap-2"><span className="text-c-muted">{k}</span><span className="num">{String(v)}</span></div>
                     ))}

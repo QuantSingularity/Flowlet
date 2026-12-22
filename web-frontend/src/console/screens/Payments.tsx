@@ -50,14 +50,14 @@ export default function Payments() {
       />
       <Card pad={false}>
         <div className="flex flex-wrap items-center gap-2 border-b border-c-border px-3 py-2.5">
-          <Select aria-label="Status" value={status} onChange={(e) => setFilter("status", e.target.value)} className="w-44">
+          <Select aria-label="Status" value={status} onChange={(e) => setFilter("status", e.target.value)} className="min-w-0 flex-1 sm:w-44 sm:flex-none">
             {STATUSES.map((s) => <option key={s} value={s}>{s ? s.replace(/_/g, " ") : "All statuses"}</option>)}
           </Select>
-          <Select aria-label="Type" value={type} onChange={(e) => setFilter("type", e.target.value)} className="w-36">
+          <Select aria-label="Type" value={type} onChange={(e) => setFilter("type", e.target.value)} className="min-w-0 flex-1 sm:w-36 sm:flex-none">
             <option value="">All types</option>
             {["deposit", "withdrawal", "transfer", "refund"].map((t) => <option key={t} value={t}>{t}</option>)}
           </Select>
-          <div className="ml-auto flex items-center gap-2 text-[12px] text-c-faint">
+          <div className="flex w-full items-center justify-between gap-2 sm:ml-auto sm:w-auto sm:justify-start text-[12px] text-c-faint">
             <Btn size="sm" variant="ghost" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>Previous</Btn>
             <span className="num">page {page + 1}</span>
             <Btn size="sm" variant="ghost" disabled={(q.data?.data.length ?? 0) < PAGE} onClick={() => setPage((p) => p + 1)}>Next</Btn>

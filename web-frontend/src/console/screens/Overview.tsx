@@ -27,9 +27,19 @@ type Status = {
   webhook_deliveries: Record<string, number>;
 };
 
+type Range = "7" | "30" | "90";
+const RANGE_KEY = "flowlet_console_overview_days";
+
 export default function Overview() {
   const { can, org, env } = useConsole();
-  const [days, setDays] = useState<"7" | "30" | "90">("30");
+  const [days, setDaysState] = useState<Range>(() => {
+    const saved = localStorage.getItem(RANGE_KEY);
+    return saved === "7" || saved === "90" ? saved : "30";
+  });
+  const setDays = (d: Range) => {
+    setDaysState(d);
+    localStorage.setItem(RANGE_KEY, d);
+  };
   const [ccy, setCcy] = useState<string>("");
   const q = useV2<Overview>(`/metrics/overview?days=${days}${ccy ? `&currency=${ccy}` : ""}`);
   const status = useV2<Status>(can("audit:read") ? "/system/status" : null);
@@ -80,7 +90,7 @@ export default function Overview() {
         </Card>
       ) : (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(150px,1fr))] [&>:last-child:nth-child(odd)]:col-span-2 sm:[&>:last-child:nth-child(odd)]:col-span-1">
             <Stat loading={q.loading} label={`Settled volume${focus ? ` · ${focus}` : ""}`}
               value={focusRow ? <Money amount={focusRow.volume} currency={focusRow.currency} size="xl" plain /> : "—"}
               hint={focusRow?.average ? <>avg <Money amount={focusRow.average} currency={focusRow.currency} size="sm" /></> : "per currency, never summed across"} />
@@ -94,7 +104,7 @@ export default function Overview() {
               hint={d?.fraud ? `${d.fraud.open_cases} open · ${d.fraud.screened} screened` : "needs fraud:read"} />
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <Card title="Payments per day" subtitle={`last ${days} days`}>
               {q.loading ? <div className="skeleton h-[200px]" /> : <PaymentsBars data={bars} />}
             </Card>
@@ -104,7 +114,7 @@ export default function Overview() {
             </Card>
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
             <Card title="By currency" pad={false} className="lg:col-span-2">
               <table className="w-full text-[13px]">
                 <thead>

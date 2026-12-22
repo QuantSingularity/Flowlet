@@ -1,102 +1,47 @@
-import {
-  ArrowRight,
-  CreditCard,
-  DollarSign,
-  Globe,
-  Shield,
-  Zap,
-} from "lucide-react";
-import { Link } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import BrandLogo from "@/components/brand/BrandLogo";
+import { CreditCard, DollarSign, Globe, Shield, Zap } from "lucide-react";
+
+import ProductPage, { PreviewWindow } from "@/components/public/ProductPage";
+
+const FEATURES = [
+  { icon: Zap, title: "Instant Transfers", description: "Real-time payment processing with sub-second settlements", tone: "bg-amber-500/10 text-amber-600 dark:text-amber-400" },
+  { icon: Globe, title: "Global Coverage", description: "Accept payments from 190+ countries in 135+ currencies", tone: "bg-blue-500/10 text-blue-600 dark:text-blue-400" },
+  { icon: Shield, title: "Fraud Prevention", description: "AI-powered fraud detection with 99.9% accuracy", tone: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" },
+  { icon: DollarSign, title: "Low Fees", description: "Competitive rates starting at 0.5% per transaction", tone: "bg-violet-500/10 text-violet-600 dark:text-violet-400" },
+];
+
+const ROWS = [
+  { kind: "Deposit", who: "Card top-up", amount: "+€250.00", status: "succeeded", tone: "text-emerald-300 bg-emerald-400/10" },
+  { kind: "Transfer", who: "Rent split", amount: "−€640.00", status: "succeeded", tone: "text-emerald-300 bg-emerald-400/10" },
+  { kind: "Withdrawal", who: "To bank", amount: "−€4,500.00", status: "in review", tone: "text-amber-300 bg-amber-400/10" },
+  { kind: "Refund", who: "Order #2291", amount: "+€38.90", status: "processing", tone: "text-sky-300 bg-sky-400/10" },
+];
 
 export default function PaymentsPage() {
-  const paymentFeatures = [
-    {
-      icon: <Zap className="h-8 w-8 text-yellow-500" />,
-      title: "Instant Transfers",
-      description: "Real-time payment processing with sub-second settlements",
-    },
-    {
-      icon: <Globe className="h-8 w-8 text-blue-500" />,
-      title: "Global Coverage",
-      description: "Accept payments from 190+ countries in 135+ currencies",
-    },
-    {
-      icon: <Shield className="h-8 w-8 text-green-500" />,
-      title: "Fraud Prevention",
-      description: "AI-powered fraud detection with 99.9% accuracy",
-    },
-    {
-      icon: <DollarSign className="h-8 w-8 text-purple-500" />,
-      title: "Low Fees",
-      description: "Competitive rates starting at 0.5% per transaction",
-    },
-  ];
-
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background to-secondary/20">
-      <header className="border-b">
-        <div className="container mx-auto px-4 py-4">
-          <nav className="flex items-center justify-between">
-            <BrandLogo />
-            <Link to="/login">
-              <Button>Get Started</Button>
-            </Link>
-          </nav>
-        </div>
-      </header>
-
-      <section className="container mx-auto px-4 py-20">
-        <div className="max-w-3xl mx-auto text-center mb-16">
-          <h1 className="text-5xl font-bold mb-6">
-            Payment Processing Made Simple
-          </h1>
-          <p className="text-xl text-muted-foreground mb-8">
-            Accept payments globally with our secure, fast, and reliable payment
-            infrastructure
-          </p>
-          <Link to="/register">
-            <Button size="lg" className="gap-2">
-              Start Processing <ArrowRight className="h-4 w-4" />
-            </Button>
-          </Link>
-        </div>
-
-        <div className="grid md:grid-cols-2 gap-6 mb-16">
-          {paymentFeatures.map((feature, index) => (
-            <Card key={index}>
-              <CardHeader>
-                <div className="mb-2">{feature.icon}</div>
-                <CardTitle>{feature.title}</CardTitle>
-                <CardDescription>{feature.description}</CardDescription>
-              </CardHeader>
-            </Card>
-          ))}
-        </div>
-
-        <Card className="border-2 border-primary/50">
-          <CardContent className="p-12 text-center">
-            <CreditCard className="h-16 w-16 mx-auto mb-4 text-primary" />
-            <h2 className="text-2xl font-bold mb-4">
-              Ready to accept payments?
-            </h2>
-            <p className="text-muted-foreground mb-6">
-              Get started in minutes with our easy integration
-            </p>
-            <Link to="/register">
-              <Button size="lg">Create Account</Button>
-            </Link>
-          </CardContent>
-        </Card>
-      </section>
-    </div>
+    <ProductPage
+      eyebrow="Payments"
+      title="Payment Processing"
+      highlight="Made Simple"
+      description="Accept payments globally with our secure, fast, and reliable payment infrastructure"
+      cta={{ label: "Start Processing", to: "/register" }}
+      features={FEATURES}
+      closing={{ title: "Ready to accept payments?", body: "Get started in minutes with our easy integration", label: "Create Account", icon: CreditCard }}
+      preview={
+        <PreviewWindow title="Payments · sandbox example">
+          <ul className="divide-y divide-white/10">
+            {ROWS.map((r) => (
+              <li key={r.who} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium text-white">{r.kind}</p>
+                  <p className="truncate text-xs text-white/45">{r.who}</p>
+                </div>
+                <span className={`rounded-md px-2 py-0.5 text-[11px] font-medium ${r.tone}`}>{r.status}</span>
+                <span className="w-24 text-right font-mono text-sm tabular-nums text-white">{r.amount}</span>
+              </li>
+            ))}
+          </ul>
+        </PreviewWindow>
+      }
+    />
   );
 }
