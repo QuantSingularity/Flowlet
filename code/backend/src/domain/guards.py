@@ -17,5 +17,7 @@ def _block_ledger_mutation(session, flush_context, instances):
         if isinstance(obj, _IMMUTABLE):
             raise ImmutableRecord(f"{type(obj).__name__} records are append-only")
     for obj in session.dirty:
-        if isinstance(obj, _IMMUTABLE) and session.is_modified(obj, include_collections=False):
+        if isinstance(obj, _IMMUTABLE) and session.is_modified(
+            obj, include_collections=False
+        ):
             raise ImmutableRecord(f"{type(obj).__name__} records are append-only")

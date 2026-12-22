@@ -14,9 +14,19 @@ export function fmtDate(iso?: string | null, withTime = true): string {
   if (!iso) return "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleString(undefined, withTime
-    ? { year: "numeric", month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }
-    : { year: "numeric", month: "short", day: "2-digit" });
+  return d.toLocaleString(
+    undefined,
+    withTime
+      ? {
+          year: "numeric",
+          month: "short",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+        }
+      : { year: "numeric", month: "short", day: "2-digit" },
+  );
 }
 
 export function timeAgo(iso?: string | null): string {
@@ -32,7 +42,6 @@ export function timeAgo(iso?: string | null): string {
 
 export const pct = (v: number | null | undefined, digits = 1) =>
   v === null || v === undefined ? "—" : `${(v * 100).toFixed(digits)}%`;
-
 
 export function riskTone(score: number | null | undefined): Tone {
   if (score === null || score === undefined) return "neutral";

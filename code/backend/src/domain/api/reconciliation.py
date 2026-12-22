@@ -22,7 +22,12 @@ def _audit(ctx, action, target_type, target_id, summary):
 @require("payments:read")
 def list_runs(ctx):
     limit, offset = paging()
-    return {"data": [r.to_dict() for r in ReconciliationService(db.session).runs(ctx, limit, offset)]}
+    return {
+        "data": [
+            r.to_dict()
+            for r in ReconciliationService(db.session).runs(ctx, limit, offset)
+        ]
+    }
 
 
 @api_v2.post("/reconciliation/runs")
@@ -39,13 +44,23 @@ def start_run(ctx):
 def get_run(ctx, run_id):
     """A run and its differences; pass include_matched=true for the matched rows too."""
     include_matched = request.args.get("include_matched", "false").lower() == "true"
-    run, items = ReconciliationService(db.session).get_run(ctx, run_id, include_matched=include_matched)
+    run, items = ReconciliationService(db.session).get_run(
+        ctx, run_id, include_matched=include_matched
+    )
     return {**run.to_dict(), "items": [i.to_dict() for i in items]}
 
 
 @api_v2.post("/reconciliation/items/<item_id>/resolve")
 @require("recon:run")
 def resolve_item(ctx, item_id):
-    item = ReconciliationService(db.session).resolve_item(ctx, item_id, body().get("note", ""))
-    _audit(ctx, "reconciliation.item_resolved", "reconciliation_item", item.id, {"note": item.note})
+    item = ReconciliationService(db.session).resolve_item(
+        ctx, item_id, body().get("note", "")
+    )
+    _audit(
+        ctx,
+        "reconciliation.item_resolved",
+        "reconciliation_item",
+        item.id,
+        {"note": item.note},
+    )
     return item.to_dict()

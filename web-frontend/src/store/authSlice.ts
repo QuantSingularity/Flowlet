@@ -191,5 +191,6 @@ const authSlice = createSlice({
   },
 });
 
-export const { clearError, updateUser, setLoading, sessionExpired } = authSlice.actions;
+export const { clearError, updateUser, setLoading, sessionExpired } =
+  authSlice.actions;
 export default authSlice.reducer;

@@ -1,7 +1,14 @@
 """Payment state machine."""
 
 TRANSITIONS = {
-    "created": {"pending", "processing", "requires_review", "succeeded", "failed", "cancelled"},
+    "created": {
+        "pending",
+        "processing",
+        "requires_review",
+        "succeeded",
+        "failed",
+        "cancelled",
+    },
     "pending": {"processing", "requires_review", "failed", "cancelled"},
     "processing": {"succeeded", "failed"},
     "requires_review": {"processing", "succeeded", "failed", "cancelled"},

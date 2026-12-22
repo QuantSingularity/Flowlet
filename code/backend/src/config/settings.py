@@ -124,7 +124,9 @@ class DevelopmentConfig(Config):
 
     DEBUG = True
     # Published demo logins (see src/domain/demo.py); `flask seed-demo` creates them.
-    DEMO_ACCOUNTS_ENABLED = os.environ.get("FLOWLET_DEMO_ACCOUNTS", "true").lower() == "true"
+    DEMO_ACCOUNTS_ENABLED = (
+        os.environ.get("FLOWLET_DEMO_ACCOUNTS", "true").lower() == "true"
+    )
     SQLALCHEMY_ECHO = False
     SESSION_COOKIE_SECURE = False
     SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True}

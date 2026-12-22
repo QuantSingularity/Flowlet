@@ -28,11 +28,15 @@ def cors_allowlist(app) -> list:
     production = app.config.get("ENV_NAME") == "production"
     if not raw:
         if production:
-            raise RuntimeError("CORS_ORIGINS must list the console origins in production")
+            raise RuntimeError(
+                "CORS_ORIGINS must list the console origins in production"
+            )
         raw = "http://localhost:3000,http://127.0.0.1:3000"
     origins = [o.strip() for o in raw.split(",") if o.strip()]
     if production and any(o == "*" or not o.startswith("https://") for o in origins):
-        raise RuntimeError("CORS_ORIGINS in production must be explicit https:// origins")
+        raise RuntimeError(
+            "CORS_ORIGINS in production must be explicit https:// origins"
+        )
     return origins
 
 
@@ -91,8 +95,14 @@ def create_app(config_name: Optional[str] = None) -> Flask:
         app,
         resources={r"/api/*": {"origins": cors_origins}},
         supports_credentials=True,
-        allow_headers=["Authorization", "Content-Type", "Idempotency-Key",
-                       "X-Flowlet-Org", "X-Flowlet-Environment", "X-Request-Id"],
+        allow_headers=[
+            "Authorization",
+            "Content-Type",
+            "Idempotency-Key",
+            "X-Flowlet-Org",
+            "X-Flowlet-Environment",
+            "X-Request-Id",
+        ],
         expose_headers=["X-Request-Id", "Retry-After"],
     )
 
@@ -287,9 +297,10 @@ def create_app(config_name: Optional[str] = None) -> Flask:
 
     with app.app_context():
         db_uri_local = app.config.get("SQLALCHEMY_DATABASE_URI", "")
-        auto_create = app.config.get("AUTO_CREATE_TABLES", True) and os.environ.get(
-            "FLOWLET_SKIP_CREATE_ALL"
-        ) != "1"
+        auto_create = (
+            app.config.get("AUTO_CREATE_TABLES", True)
+            and os.environ.get("FLOWLET_SKIP_CREATE_ALL") != "1"
+        )
         if auto_create and db_uri_local and db_uri_local != "sqlite:///:memory:":
             try:
                 db.create_all()

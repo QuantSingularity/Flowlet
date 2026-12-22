@@ -23,10 +23,17 @@ def test_demo_workspace_has_realistic_history_and_working_logins(db, client):
     org = demo["org"]
     # The in-process stand-in receiver is only used while seeding.
     assert webhooks.http_post is real_post and webhooks._allow_private() is False
-    runs = db.session.execute(select(func.count()).select_from(ReconciliationRun).where(
-        ReconciliationRun.organization_id == org)).scalar()
+    runs = db.session.execute(
+        select(func.count())
+        .select_from(ReconciliationRun)
+        .where(ReconciliationRun.organization_id == org)
+    ).scalar()
     assert runs >= 5  # nightly reconciliation
-    pays = db.session.execute(select(Payment).where(Payment.organization_id == org)).scalars().all()
+    pays = (
+        db.session.execute(select(Payment).where(Payment.organization_id == org))
+        .scalars()
+        .all()
+    )
     assert len(pays) > 40
     statuses = {p.status for p in pays}
     assert {"succeeded", "failed", "requires_review", "processing"} <= statuses
@@ -38,22 +45,42 @@ def test_demo_workspace_has_realistic_history_and_working_logins(db, client):
     assert min(_utc(p.created_at) for p in pays) < now - timedelta(days=4)
     # Journal entries carry the same past time as their payment.
     sample = next(p for p in pays if p.type == "transfer" and p.status == "succeeded")
-    entry = db.session.execute(select(JournalEntry).where(JournalEntry.payment_id == sample.id)).scalars().first()
+    entry = (
+        db.session.execute(
+            select(JournalEntry).where(JournalEntry.payment_id == sample.id)
+        )
+        .scalars()
+        .first()
+    )
     assert abs((_utc(entry.posted_at) - _utc(sample.created_at)).total_seconds()) < 60
-    ctx = RequestContext(org_id=org, environment="sandbox", actor_type="system", actor_id="t", role="owner")
+    ctx = RequestContext(
+        org_id=org,
+        environment="sandbox",
+        actor_type="system",
+        actor_id="t",
+        role="owner",
+    )
     assert LedgerService(db.session).verify(ctx) == []
-    live = db.session.execute(select(func.count()).select_from(Payment).where(
-        Payment.organization_id == org, Payment.environment == "live")).scalar()
+    live = db.session.execute(
+        select(func.count())
+        .select_from(Payment)
+        .where(Payment.organization_id == org, Payment.environment == "live")
+    ).scalar()
     assert live == 0
 
     again = ensure_demo(db.session, days=6, people=14)
     assert again["org"] == demo["org"] and again["skipped"] is True
 
     for acct in DEMO_ACCOUNTS:
-        r = client.post("/api/v1/auth/login", json={"email": acct["email"], "password": acct["password"]})
+        r = client.post(
+            "/api/v1/auth/login",
+            json={"email": acct["email"], "password": acct["password"]},
+        )
         assert r.status_code == 200, r.get_json()
         token = r.get_json()["access_token"]
-        orgs = client.get("/api/v2/orgs", headers={"Authorization": f"Bearer {token}"}).get_json()["data"]
+        orgs = client.get(
+            "/api/v2/orgs", headers={"Authorization": f"Bearer {token}"}
+        ).get_json()["data"]
         assert [o["id"] for o in orgs] == [demo["org"]]
 
 
@@ -65,9 +92,14 @@ def test_fresh_demo_retires_the_old_workspace(db, client):
     new = ensure_demo(db.session, with_data=False)["org"]
     assert new != old
     acct = DEMO_ACCOUNTS[0]
-    r = client.post("/api/v1/auth/login", json={"email": acct["email"], "password": acct["password"]})
+    r = client.post(
+        "/api/v1/auth/login",
+        json={"email": acct["email"], "password": acct["password"]},
+    )
     token = r.get_json()["access_token"]
-    orgs = client.get("/api/v2/orgs", headers={"Authorization": f"Bearer {token}"}).get_json()["data"]
+    orgs = client.get(
+        "/api/v2/orgs", headers={"Authorization": f"Bearer {token}"}
+    ).get_json()["data"]
     assert [o["id"] for o in orgs] == [new]
 
 

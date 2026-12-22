@@ -2,7 +2,13 @@ import { createContext } from "react";
 
 import type { Environment, V2Error } from "./api";
 
-export type Org = { id: string; name: string; slug?: string; kind?: string; role?: string };
+export type Org = {
+  id: string;
+  name: string;
+  slug?: string;
+  kind?: string;
+  role?: string;
+};
 
 export type Current = {
   organization: Org;

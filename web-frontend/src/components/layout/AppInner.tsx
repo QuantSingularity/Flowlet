@@ -16,15 +16,27 @@ const Overview = lazy(() => import("@/console/screens/Overview"));
 const Payments = lazy(() => import("@/console/screens/Payments"));
 const PaymentTrace = lazy(() => import("@/console/screens/PaymentTrace"));
 const Accounts = lazy(() => import("@/console/screens/Accounts"));
-const WalletDetail = lazy(() => import("@/console/screens/Accounts").then((m) => ({ default: m.WalletDetail })));
+const WalletDetail = lazy(() =>
+  import("@/console/screens/Accounts").then((m) => ({
+    default: m.WalletDetail,
+  })),
+);
 const Ledger = lazy(() => import("@/console/screens/Ledger"));
 const Reconciliation = lazy(() => import("@/console/screens/Reconciliation"));
 const FraudCenter = lazy(() => import("@/console/screens/Fraud"));
-const Investigation = lazy(() => import("@/console/screens/Fraud").then((m) => ({ default: m.Investigation })));
+const Investigation = lazy(() =>
+  import("@/console/screens/Fraud").then((m) => ({ default: m.Investigation })),
+);
 const Compliance = lazy(() => import("@/console/screens/Compliance"));
 const Workflows = lazy(() => import("@/console/screens/Workflows"));
-const WorkflowRunView = lazy(() => import("@/console/screens/Workflows").then((m) => ({ default: m.WorkflowRunView })));
-const WorkflowDesigner = lazy(() => import("@/console/screens/WorkflowDesigner"));
+const WorkflowRunView = lazy(() =>
+  import("@/console/screens/Workflows").then((m) => ({
+    default: m.WorkflowRunView,
+  })),
+);
+const WorkflowDesigner = lazy(
+  () => import("@/console/screens/WorkflowDesigner"),
+);
 const Developers = lazy(() => import("@/console/screens/Developers"));
 const Organization = lazy(() => import("@/console/screens/Organization"));
 const System = lazy(() => import("@/console/screens/System"));
@@ -38,7 +50,6 @@ import PaymentsPage from "@/components/pages/public/PaymentsPage";
 import CompliancePage from "@/components/pages/public/CompliancePage";
 import DeveloperPortalPage from "@/components/pages/public/DeveloperPortalPage";
 import NotFoundPage from "@/components/pages/NotFoundPage";
-
 
 import { useOnlineStatus } from "@/hooks";
 import { useAuth } from "@/hooks/useAuth";
@@ -147,7 +158,11 @@ const AppInner: React.FC = () => {
             ["/profile", "/app/organization"],
             ["/notifications", "/app"],
           ].map(([from, to]) => (
-            <Route key={from} path={from} element={<Navigate to={to} replace />} />
+            <Route
+              key={from}
+              path={from}
+              element={<Navigate to={to} replace />}
+            />
           ))}
 
           <Route path="*" element={<NotFoundPage />} />

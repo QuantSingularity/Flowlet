@@ -7,10 +7,14 @@ from src.domain.money import from_minor, to_minor
 
 def _fund(ledger, ctx, wallet, amount):
     sys = ledger.ensure_system_accounts(ctx, wallet.currency)
-    return ledger.post(ctx, "deposit", [
-        Line(sys["settlement_cash"].id, "debit", amount, wallet.currency),
-        Line(wallet.ledger_account_id, "credit", amount, wallet.currency),
-    ])
+    return ledger.post(
+        ctx,
+        "deposit",
+        [
+            Line(sys["settlement_cash"].id, "debit", amount, wallet.currency),
+            Line(wallet.ledger_account_id, "credit", amount, wallet.currency),
+        ],
+    )
 
 
 def test_money_roundtrip():
@@ -32,30 +36,42 @@ def test_unbalanced_entry_rejected(ledger, ctx):
     w = ledger.create_wallet(ctx, "EUR", owner_ref="cust_1")
     sys = ledger.ensure_system_accounts(ctx, "EUR")
     with pytest.raises(errors.UnbalancedEntry):
-        ledger.post(ctx, "deposit", [
-            Line(sys["settlement_cash"].id, "debit", 100, "EUR"),
-            Line(w.ledger_account_id, "credit", 90, "EUR"),
-        ])
+        ledger.post(
+            ctx,
+            "deposit",
+            [
+                Line(sys["settlement_cash"].id, "debit", 100, "EUR"),
+                Line(w.ledger_account_id, "credit", 90, "EUR"),
+            ],
+        )
 
 
 def test_balance_checked_per_currency(ledger, ctx):
     eur = ledger.ensure_system_accounts(ctx, "EUR")
     usd = ledger.ensure_system_accounts(ctx, "USD")
     with pytest.raises(errors.UnbalancedEntry):
-        ledger.post(ctx, "fx", [
-            Line(eur["settlement_cash"].id, "debit", 100, "EUR"),
-            Line(usd["suspense"].id, "credit", 100, "USD"),
-        ])
+        ledger.post(
+            ctx,
+            "fx",
+            [
+                Line(eur["settlement_cash"].id, "debit", 100, "EUR"),
+                Line(usd["suspense"].id, "credit", 100, "USD"),
+            ],
+        )
 
 
 def test_line_currency_must_match_account(ledger, ctx):
     w = ledger.create_wallet(ctx, "EUR", owner_ref="cust_1")
     usd = ledger.ensure_system_accounts(ctx, "USD")
     with pytest.raises(errors.CurrencyMismatch):
-        ledger.post(ctx, "deposit", [
-            Line(usd["settlement_cash"].id, "debit", 100, "USD"),
-            Line(w.ledger_account_id, "credit", 100, "USD"),
-        ])
+        ledger.post(
+            ctx,
+            "deposit",
+            [
+                Line(usd["settlement_cash"].id, "debit", 100, "USD"),
+                Line(w.ledger_account_id, "credit", 100, "USD"),
+            ],
+        )
 
 
 def test_posting_updates_wallet_projection(ledger, ctx):
@@ -71,10 +87,14 @@ def test_overdraft_rejected(ledger, ctx):
     b = ledger.create_wallet(ctx, "EUR", owner_ref="b")
     _fund(ledger, ctx, a, 500)
     with pytest.raises(errors.InsufficientFunds):
-        ledger.post(ctx, "transfer", [
-            Line(a.ledger_account_id, "debit", 501, "EUR"),
-            Line(b.ledger_account_id, "credit", 501, "EUR"),
-        ])
+        ledger.post(
+            ctx,
+            "transfer",
+            [
+                Line(a.ledger_account_id, "debit", 501, "EUR"),
+                Line(b.ledger_account_id, "credit", 501, "EUR"),
+            ],
+        )
     assert ledger.wallet_balance(a.id) == 500
     assert ledger.wallet_balance(b.id) == 0
 
@@ -125,7 +145,11 @@ def test_tenant_isolation_on_post(ledger, ctx, other_ctx):
     w = ledger.create_wallet(ctx, "EUR", owner_ref="cust_1")
     sys_other = ledger.ensure_system_accounts(other_ctx, "EUR")
     with pytest.raises(errors.NotFound):
-        ledger.post(other_ctx, "deposit", [
-            Line(sys_other["settlement_cash"].id, "debit", 100, "EUR"),
-            Line(w.ledger_account_id, "credit", 100, "EUR"),
-        ])
+        ledger.post(
+            other_ctx,
+            "deposit",
+            [
+                Line(sys_other["settlement_cash"].id, "debit", 100, "EUR"),
+                Line(w.ledger_account_id, "credit", 100, "EUR"),
+            ],
+        )

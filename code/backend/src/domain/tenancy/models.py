@@ -35,12 +35,16 @@ class Membership(Base):
     __tablename__ = "memberships"
 
     id = Column(String(40), primary_key=True, default=lambda: new_id("mem"))
-    organization_id = Column(String(40), ForeignKey("organizations.id"), nullable=False, index=True)
+    organization_id = Column(
+        String(40), ForeignKey("organizations.id"), nullable=False, index=True
+    )
     user_id = Column(String(36), ForeignKey("users.id"), nullable=False, index=True)
     role = Column(String(20), nullable=False, default="viewer")
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
 
-    __table_args__ = (UniqueConstraint("organization_id", "user_id", name="uq_membership"),)
+    __table_args__ = (
+        UniqueConstraint("organization_id", "user_id", name="uq_membership"),
+    )
 
     def to_dict(self) -> dict:
         return {

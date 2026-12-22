@@ -26,8 +26,11 @@ def _user_only(ctx):
 def list_orgs(ctx):
     _user_only(ctx)
     rows = db.session.execute(
-        select(Organization, Membership.role).join(Membership, Membership.organization_id == Organization.id)
-        .where(Membership.user_id == ctx.actor_id).order_by(Organization.created_at)).all()
+        select(Organization, Membership.role)
+        .join(Membership, Membership.organization_id == Organization.id)
+        .where(Membership.user_id == ctx.actor_id)
+        .order_by(Organization.created_at)
+    ).all()
     return {"data": [{**o.to_dict(), "role": role} for o, role in rows]}
 
 
@@ -41,9 +44,19 @@ def new_org(ctx):
     org = db.session.get(Organization, m.organization_id)
     from ..tenancy.context import RequestContext
 
-    audit.record(db.session, RequestContext(org_id=org.id, environment=ctx.environment, actor_id=ctx.actor_id,
-                                            request_id=ctx.request_id), "org.created", "organization", org.id,
-                 {"name": org.name})
+    audit.record(
+        db.session,
+        RequestContext(
+            org_id=org.id,
+            environment=ctx.environment,
+            actor_id=ctx.actor_id,
+            request_id=ctx.request_id,
+        ),
+        "org.created",
+        "organization",
+        org.id,
+        {"name": org.name},
+    )
     db.session.commit()
     return {**org.to_dict(), "role": "owner"}, 201
 
@@ -55,24 +68,48 @@ def current_org(ctx):
     user = None
     if ctx.actor_type == "user":
         u = db.session.get(User, ctx.actor_id)
-        user = {"id": u.id, "email": u.email, "name": f"{u.first_name} {u.last_name}".strip()}
-    return {"organization": org.to_dict(), "environment": ctx.environment, "role": ctx.role,
-            "actor_type": ctx.actor_type, "permissions": permissions_for(ctx.role), "user": user}
+        user = {
+            "id": u.id,
+            "email": u.email,
+            "name": f"{u.first_name} {u.last_name}".strip(),
+        }
+    return {
+        "organization": org.to_dict(),
+        "environment": ctx.environment,
+        "role": ctx.role,
+        "actor_type": ctx.actor_type,
+        "permissions": permissions_for(ctx.role),
+        "user": user,
+    }
 
 
 @api_v2.get("/orgs/members")
 @authenticated
 def list_members(ctx):
     rows = db.session.execute(
-        select(Membership, User).join(User, User.id == Membership.user_id)
-        .where(Membership.organization_id == ctx.org_id).order_by(Membership.created_at)).all()
-    return {"data": [{**m.to_dict(), "email": u.email, "name": f"{u.first_name} {u.last_name}".strip()}
-                     for m, u in rows]}
+        select(Membership, User)
+        .join(User, User.id == Membership.user_id)
+        .where(Membership.organization_id == ctx.org_id)
+        .order_by(Membership.created_at)
+    ).all()
+    return {
+        "data": [
+            {
+                **m.to_dict(),
+                "email": u.email,
+                "name": f"{u.first_name} {u.last_name}".strip(),
+            }
+            for m, u in rows
+        ]
+    }
 
 
 def _owners(org_id) -> int:
-    return db.session.execute(select(func.count(Membership.id)).where(
-        Membership.organization_id == org_id, Membership.role == "owner")).scalar()
+    return db.session.execute(
+        select(func.count(Membership.id)).where(
+            Membership.organization_id == org_id, Membership.role == "owner"
+        )
+    ).scalar()
 
 
 @api_v2.post("/orgs/members")
@@ -84,17 +121,29 @@ def add_member(ctx):
         raise ValidationFailed(f"role must be one of {', '.join(ROLES)}")
     if data["role"] == "owner" and ctx.role != "owner":
         raise Forbidden("Only owners can add owners")
-    user = db.session.execute(select(User).where(func.lower(User.email) == str(data["email"]).lower())).scalar()
+    user = db.session.execute(
+        select(User).where(func.lower(User.email) == str(data["email"]).lower())
+    ).scalar()
     if user is None:
         raise NotFound("No Flowlet user has that email. Ask them to sign up first.")
-    exists = db.session.execute(select(Membership).where(
-        Membership.organization_id == ctx.org_id, Membership.user_id == user.id)).scalar()
+    exists = db.session.execute(
+        select(Membership).where(
+            Membership.organization_id == ctx.org_id, Membership.user_id == user.id
+        )
+    ).scalar()
     if exists:
         raise Conflict("That user is already a member")
     m = Membership(organization_id=ctx.org_id, user_id=user.id, role=data["role"])
     db.session.add(m)
     db.session.flush()
-    audit.record(db.session, ctx, "member.added", "membership", m.id, {"email": user.email, "role": m.role})
+    audit.record(
+        db.session,
+        ctx,
+        "member.added",
+        "membership",
+        m.id,
+        {"email": user.email, "role": m.role},
+    )
     db.session.commit()
     return {**m.to_dict(), "email": user.email}, 201
 
@@ -120,7 +169,14 @@ def change_member_role(ctx, member_id):
         raise Conflict("An organization needs at least one owner")
     before = m.role
     m.role = data["role"]
-    audit.record(db.session, ctx, "member.role_changed", "membership", m.id, {"from": before, "to": m.role})
+    audit.record(
+        db.session,
+        ctx,
+        "member.role_changed",
+        "membership",
+        m.id,
+        {"from": before, "to": m.role},
+    )
     db.session.commit()
     return m.to_dict()
 
@@ -131,7 +187,14 @@ def remove_member(ctx, member_id):
     m = _member(ctx, member_id)
     if m.role == "owner" and _owners(ctx.org_id) <= 1:
         raise Conflict("An organization needs at least one owner")
-    audit.record(db.session, ctx, "member.removed", "membership", m.id, {"user_id": m.user_id, "role": m.role})
+    audit.record(
+        db.session,
+        ctx,
+        "member.removed",
+        "membership",
+        m.id,
+        {"user_id": m.user_id, "role": m.role},
+    )
     db.session.delete(m)
     db.session.commit()
     return {"deleted": True}
@@ -147,28 +210,47 @@ def list_api_keys(ctx):
 @require("developers:manage")
 def create_api_key(ctx):
     data = body()
-    cred, token = api_keys.create_key(db.session, ctx, data.get("name", ""), data.get("role", "developer"))
-    audit.record(db.session, ctx, "api_key.created", "api_key", cred.id, {"name": cred.name, "role": cred.role})
+    cred, token = api_keys.create_key(
+        db.session, ctx, data.get("name", ""), data.get("role", "developer")
+    )
+    audit.record(
+        db.session,
+        ctx,
+        "api_key.created",
+        "api_key",
+        cred.id,
+        {"name": cred.name, "role": cred.role},
+    )
     db.session.commit()
-    return {**cred.to_dict(), "secret": token,
-            "notice": "Store this secret now. It will not be shown again."}, 201
+    return {
+        **cred.to_dict(),
+        "secret": token,
+        "notice": "Store this secret now. It will not be shown again.",
+    }, 201
 
 
 @api_v2.post("/api-keys/<key_id>/rotate")
 @require("developers:manage")
 def rotate_api_key(ctx, key_id):
     cred, token = api_keys.rotate_key(db.session, ctx, key_id)
-    audit.record(db.session, ctx, "api_key.rotated", "api_key", key_id, {"new_key_id": cred.id})
+    audit.record(
+        db.session, ctx, "api_key.rotated", "api_key", key_id, {"new_key_id": cred.id}
+    )
     db.session.commit()
-    return {**cred.to_dict(), "secret": token,
-            "notice": "Store this secret now. It will not be shown again."}, 201
+    return {
+        **cred.to_dict(),
+        "secret": token,
+        "notice": "Store this secret now. It will not be shown again.",
+    }, 201
 
 
 @api_v2.post("/api-keys/<key_id>/revoke")
 @require("developers:manage")
 def revoke_api_key(ctx, key_id):
     cred = api_keys.revoke_key(db.session, ctx, key_id)
-    audit.record(db.session, ctx, "api_key.revoked", "api_key", cred.id, {"name": cred.name})
+    audit.record(
+        db.session, ctx, "api_key.revoked", "api_key", cred.id, {"name": cred.name}
+    )
     db.session.commit()
     return cred.to_dict()
 
@@ -177,6 +259,12 @@ def revoke_api_key(ctx, key_id):
 @require("audit:read")
 def list_audit(ctx):
     limit, offset = paging()
-    rows = audit.query(db.session, ctx, action=request.args.get("action"),
-                       target_id=request.args.get("target_id"), limit=limit, offset=offset)
+    rows = audit.query(
+        db.session,
+        ctx,
+        action=request.args.get("action"),
+        target_id=request.args.get("target_id"),
+        limit=limit,
+        offset=offset,
+    )
     return {"data": [r.to_dict() for r in rows], "limit": limit, "offset": offset}

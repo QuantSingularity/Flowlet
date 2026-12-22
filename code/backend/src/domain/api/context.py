@@ -39,9 +39,14 @@ def _from_api_key(token: str) -> RequestContext:
     except ImportError:
         raise Unauthorized("API keys are not enabled")
     cred = authenticate_api_key(db.session, token)
-    return RequestContext(org_id=cred.organization_id, environment=cred.environment,
-                          actor_type="api_key", actor_id=cred.id, role=cred.role,
-                          request_id=g.request_id)
+    return RequestContext(
+        org_id=cred.organization_id,
+        environment=cred.environment,
+        actor_type="api_key",
+        actor_id=cred.id,
+        role=cred.role,
+        request_id=g.request_id,
+    )
 
 
 def _from_jwt(token: str) -> RequestContext:
@@ -63,7 +68,9 @@ def _from_jwt(token: str) -> RequestContext:
     stmt = select(Membership).where(Membership.user_id == user.id)
     if org_id:
         stmt = stmt.where(Membership.organization_id == org_id)
-    membership = db.session.execute(stmt.order_by(Membership.created_at)).scalars().first()
+    membership = (
+        db.session.execute(stmt.order_by(Membership.created_at)).scalars().first()
+    )
     if membership is None:
         if org_id:
             raise NotFound("Organization not found")
@@ -74,9 +81,14 @@ def _from_jwt(token: str) -> RequestContext:
     if env not in ENVIRONMENTS:
         raise Forbidden(f"Unknown environment '{env}'")
     g.current_user = user
-    return RequestContext(org_id=membership.organization_id, environment=env,
-                          actor_type="user", actor_id=user.id, role=membership.role,
-                          request_id=g.request_id)
+    return RequestContext(
+        org_id=membership.organization_id,
+        environment=env,
+        actor_type="user",
+        actor_id=user.id,
+        role=membership.role,
+        request_id=g.request_id,
+    )
 
 
 def resolve_context() -> RequestContext:

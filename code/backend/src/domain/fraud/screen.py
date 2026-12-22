@@ -67,7 +67,9 @@ class Screening:
 
 
 class Screener:
-    def screen(self, session, ctx, payment, signals: Optional[dict] = None) -> Screening:
+    def screen(
+        self, session, ctx, payment, signals: Optional[dict] = None
+    ) -> Screening:
         raise NotImplementedError
 
 
@@ -78,9 +80,13 @@ class StaticScreener(Screener):
         self.score = score
 
     def screen(self, session, ctx, payment, signals=None) -> Screening:
-        return Screening(score=self.score, band=band_for(self.score),
-                         model_version="static", mode="static",
-                         explanation=f"Static screener score {self.score}")
+        return Screening(
+            score=self.score,
+            band=band_for(self.score),
+            model_version="static",
+            mode="static",
+            explanation=f"Static screener score {self.score}",
+        )
 
 
 class RuleEvaluator:
@@ -97,24 +103,40 @@ class RuleEvaluator:
         feats = {"amount_minor": payment.amount_minor, "type": payment.type}
         if not wallet_id:
             return feats
-        side = Payment.source_wallet_id if payment.source_wallet_id else Payment.dest_wallet_id
-        history = list(session.execute(
-            select(Payment.amount_minor).where(
-                side == wallet_id, Payment.id != payment.id,
-                Payment.status.in_(("succeeded", "partially_refunded", "refunded", "processing")),
-            ).order_by(Payment.created_at.desc()).limit(50)
-        ).scalars())
+        side = (
+            Payment.source_wallet_id
+            if payment.source_wallet_id
+            else Payment.dest_wallet_id
+        )
+        history = list(
+            session.execute(
+                select(Payment.amount_minor)
+                .where(
+                    side == wallet_id,
+                    Payment.id != payment.id,
+                    Payment.status.in_(
+                        ("succeeded", "partially_refunded", "refunded", "processing")
+                    ),
+                )
+                .order_by(Payment.created_at.desc())
+                .limit(50)
+            ).scalars()
+        )
         feats["history_count"] = len(history)
         if len(history) >= 5:
             mean = statistics.fmean(history)
             sd = statistics.pstdev(history) or max(mean * 0.1, 1)
             feats["amount_zscore"] = round((payment.amount_minor - mean) / sd, 2)
-        recent = session.execute(
-            select(func.count(Payment.id)).where(
-                side == wallet_id, Payment.id != payment.id,
-                Payment.created_at >= now - timedelta(minutes=10),
-            )
-        ).scalar() or 0
+        recent = (
+            session.execute(
+                select(func.count(Payment.id)).where(
+                    side == wallet_id,
+                    Payment.id != payment.id,
+                    Payment.created_at >= now - timedelta(minutes=10),
+                )
+            ).scalar()
+            or 0
+        )
         feats["velocity_10m"] = int(recent)
         for fn in self.extra_feature_fns:
             try:
@@ -127,28 +149,56 @@ class RuleEvaluator:
         hits: List[RuleHit] = []
         z = feats.get("amount_zscore")
         if z is not None and z >= 4:
-            hits.append(RuleHit("amount_spike", 35, f"Amount is {z}σ above this wallet's history"))
+            hits.append(
+                RuleHit(
+                    "amount_spike", 35, f"Amount is {z}σ above this wallet's history"
+                )
+            )
         elif z is not None and z >= 2.5:
-            hits.append(RuleHit("amount_unusual", 20, f"Amount is {z}σ above this wallet's history"))
+            hits.append(
+                RuleHit(
+                    "amount_unusual", 20, f"Amount is {z}σ above this wallet's history"
+                )
+            )
         v = feats.get("velocity_10m", 0)
         if v >= 10:
-            hits.append(RuleHit("velocity_high", 35, f"{v} payments on this wallet in 10 minutes"))
+            hits.append(
+                RuleHit(
+                    "velocity_high", 35, f"{v} payments on this wallet in 10 minutes"
+                )
+            )
         elif v >= 5:
-            hits.append(RuleHit("velocity_elevated", 15, f"{v} payments on this wallet in 10 minutes"))
+            hits.append(
+                RuleHit(
+                    "velocity_elevated",
+                    15,
+                    f"{v} payments on this wallet in 10 minutes",
+                )
+            )
         if feats.get("new_device"):
             hits.append(RuleHit("new_device", 20, "First payment from this device"))
         if feats.get("new_ip"):
             hits.append(RuleHit("new_ip", 10, "First payment from this IP address"))
         shared = feats.get("device_shared_owners", 0)
         if shared >= 3:
-            hits.append(RuleHit("device_shared", 30, f"Device used by {shared} different customers"))
+            hits.append(
+                RuleHit(
+                    "device_shared", 30, f"Device used by {shared} different customers"
+                )
+            )
         elif shared == 2:
             hits.append(RuleHit("device_shared", 15, "Device used by another customer"))
         fan_in = feats.get("dest_fan_in_24h", 0)
         if fan_in >= 8:
-            hits.append(RuleHit("fan_in", 25, f"Destination received from {fan_in} wallets in 24h"))
+            hits.append(
+                RuleHit(
+                    "fan_in", 25, f"Destination received from {fan_in} wallets in 24h"
+                )
+            )
         if feats.get("history_count", 0) == 0 and feats.get("type") == "withdrawal":
-            hits.append(RuleHit("first_withdrawal", 10, "First withdrawal from this wallet"))
+            hits.append(
+                RuleHit("first_withdrawal", 10, "First withdrawal from this wallet")
+            )
         return hits
 
 
@@ -174,20 +224,26 @@ class DefaultScreener(Screener):
             service = get_ml().fraud
             if not getattr(service, "model_ready", False):
                 return None, None, None
-            alert = service.detect({
-                "transaction_id": payment.id,
-                "user_id": f"{ctx.org_id}:{payment.source_wallet_id or payment.dest_wallet_id}",
-                "amount": from_minor(payment.amount_minor, payment.currency),
-                "currency": payment.currency,
-                "timestamp": datetime.now(timezone.utc).isoformat(),
-                "channel": payment.type,
-                "device_fingerprint": signals.get("device_id"),
-                "ip_address": signals.get("ip"),
-            }, None, record=False)
+            alert = service.detect(
+                {
+                    "transaction_id": payment.id,
+                    "user_id": f"{ctx.org_id}:{payment.source_wallet_id or payment.dest_wallet_id}",
+                    "amount": from_minor(payment.amount_minor, payment.currency),
+                    "currency": payment.currency,
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                    "channel": payment.type,
+                    "device_fingerprint": signals.get("device_id"),
+                    "ip_address": signals.get("ip"),
+                },
+                None,
+                record=False,
+            )
             if (alert.metadata or {}).get("mode") != "model":
                 return None, None, None
             score = int(round(alert.risk_score * 100))
-            source = (getattr(service, "_last_training", None) or {}).get("training_source")
+            source = (getattr(service, "_last_training", None) or {}).get(
+                "training_source"
+            )
             if source == "synthetic":
                 # A model that has only seen generated data may flag for review, never block alone.
                 score = min(score, SYNTHETIC_MODEL_CAP)
@@ -209,9 +265,12 @@ class DefaultScreener(Screener):
         if ml_score is not None:
             explanation = f"Model score {ml_score}. " + explanation
         return Screening(
-            score=score, band=band_for(score),
+            score=score,
+            band=band_for(score),
             model_version=version or "rules-only",
             mode="model+rules" if ml_score is not None else "rules_only",
-            features=feats, rules=hits, explanation=explanation,
+            features=feats,
+            rules=hits,
+            explanation=explanation,
             latency_ms=(time.perf_counter() - started) * 1000,
         )

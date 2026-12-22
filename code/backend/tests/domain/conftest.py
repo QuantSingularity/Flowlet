@@ -17,8 +17,13 @@ def org(app, db):
 def ctx(org):
     from src.domain.tenancy.context import RequestContext
 
-    return RequestContext(org_id=org.id, environment="sandbox", actor_type="user",
-                          actor_id="u_test", role="owner")
+    return RequestContext(
+        org_id=org.id,
+        environment="sandbox",
+        actor_type="user",
+        actor_id="u_test",
+        role="owner",
+    )
 
 
 @pytest.fixture
@@ -87,15 +92,20 @@ def api(app, db, client):
             else:
                 from src.domain.tenancy.models import Membership
 
-                db.session.add(Membership(organization_id=org_id, user_id=self.user.id, role=role))
+                db.session.add(
+                    Membership(organization_id=org_id, user_id=self.user.id, role=role)
+                )
                 db.session.commit()
                 self.org_id = org_id
             self.token = TokenManager().generate_access_token(self.user.id)
             self.env = "sandbox"
 
         def headers(self, idem=None, **extra):
-            h = {"Authorization": f"Bearer {self.token}", "X-Flowlet-Org": self.org_id,
-                 "X-Flowlet-Environment": self.env}
+            h = {
+                "Authorization": f"Bearer {self.token}",
+                "X-Flowlet-Org": self.org_id,
+                "X-Flowlet-Environment": self.env,
+            }
             if idem:
                 h["Idempotency-Key"] = idem
             h.update(extra)
@@ -105,13 +115,19 @@ def api(app, db, client):
             return client.get(f"/api/v2{path}", headers=self.headers(), **kw)
 
         def post(self, path, json=None, idem=None, **kw):
-            return client.post(f"/api/v2{path}", json=json or {}, headers=self.headers(idem), **kw)
+            return client.post(
+                f"/api/v2{path}", json=json or {}, headers=self.headers(idem), **kw
+            )
 
         def patch(self, path, json=None, **kw):
-            return client.patch(f"/api/v2{path}", json=json or {}, headers=self.headers(), **kw)
+            return client.patch(
+                f"/api/v2{path}", json=json or {}, headers=self.headers(), **kw
+            )
 
         def put(self, path, json=None, **kw):
-            return client.put(f"/api/v2{path}", json=json or {}, headers=self.headers(), **kw)
+            return client.put(
+                f"/api/v2{path}", json=json or {}, headers=self.headers(), **kw
+            )
 
         def delete(self, path, **kw):
             return client.delete(f"/api/v2{path}", headers=self.headers(), **kw)
@@ -120,7 +136,9 @@ def api(app, db, client):
         def ctx(self):
             from src.domain.tenancy.context import RequestContext
 
-            return RequestContext(org_id=self.org_id, environment=self.env, actor_id=self.user.id)
+            return RequestContext(
+                org_id=self.org_id, environment=self.env, actor_id=self.user.id
+            )
 
     app.config["PAYMENT_SERVICE_FACTORY"] = None
     return Api

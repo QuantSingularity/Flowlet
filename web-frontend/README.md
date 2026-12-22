@@ -83,9 +83,9 @@ flask seed-demo
 
 The sign-in page then shows one-click buttons for both accounts:
 
-| Account         | Email                   | Password            | Access                               |
-| --------------- | ----------------------- | ------------------- | ------------------------------------ |
-| Demo analyst    | `demo@flowlet.example`  | `FlowletDemo!2026`  | Admin of the demo workspace          |
+| Account         | Email                   | Password            | Access                                 |
+| --------------- | ----------------------- | ------------------- | -------------------------------------- |
+| Demo analyst    | `demo@flowlet.example`  | `FlowletDemo!2026`  | Admin of the demo workspace            |
 | Workspace owner | `admin@flowlet.example` | `FlowletAdmin!2026` | Owner of the workspace, platform admin |
 
 The workspace holds about 90 days of fictional sandbox activity created through the real

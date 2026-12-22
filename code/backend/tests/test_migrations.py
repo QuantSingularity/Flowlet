@@ -22,7 +22,11 @@ def test_upgrade_creates_domain_tables_and_downgrades(tmp_path, monkeypatch):
     with app.app_context():
         upgrade(directory=directory)
         insp = sa.inspect(db.engine)
-        domain = [m.local_table for m in db.Model.registry.mappers if m.class_.__module__.startswith("src.domain")]
+        domain = [
+            m.local_table
+            for m in db.Model.registry.mappers
+            if m.class_.__module__.startswith("src.domain")
+        ]
         assert len(domain) >= 30
         for table in domain:
             cols = {c["name"] for c in insp.get_columns(table.name)}

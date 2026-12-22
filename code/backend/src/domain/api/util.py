@@ -42,6 +42,12 @@ def signals() -> dict:
     sig = data.get("signals") or {}
     if not isinstance(sig, dict):
         raise ValidationFailed("signals must be an object")
-    out = {k: str(v)[:200] for k, v in sig.items() if k in ("device_id", "ip", "user_agent", "country")}
-    out.setdefault("ip", request.headers.get("X-Forwarded-For", request.remote_addr or "")[:64])
+    out = {
+        k: str(v)[:200]
+        for k, v in sig.items()
+        if k in ("device_id", "ip", "user_agent", "country")
+    }
+    out.setdefault(
+        "ip", request.headers.get("X-Forwarded-For", request.remote_addr or "")[:64]
+    )
     return out

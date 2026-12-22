@@ -10,7 +10,9 @@ ledger_cli = AppGroup("ledger", help="Ledger integrity tools.")
 
 @ledger_cli.command("verify")
 @click.option("--org", "org_id", default=None, help="Organization id (default: all).")
-@click.option("--env", "environment", default=None, type=click.Choice(["sandbox", "live"]))
+@click.option(
+    "--env", "environment", default=None, type=click.Choice(["sandbox", "live"])
+)
 def ledger_verify(org_id, environment):
     """Check projection = sum(postings) and every entry balances per currency."""
     from ..models.database import db
@@ -18,7 +20,11 @@ def ledger_verify(org_id, environment):
     from .tenancy.context import RequestContext
     from .tenancy.models import Organization
 
-    orgs = [db.session.get(Organization, org_id)] if org_id else db.session.query(Organization).all()
+    orgs = (
+        [db.session.get(Organization, org_id)]
+        if org_id
+        else db.session.query(Organization).all()
+    )
     envs = [environment] if environment else ["sandbox", "live"]
     svc = LedgerService(db.session)
     total = 0
@@ -60,15 +66,26 @@ def models_list():
 @click.argument("version")
 @click.option("--model", "model_name", default="fraud_ensemble")
 @click.option("--trained-by", required=True)
-@click.option("--report", "report_path", type=click.Path(exists=True), default=None,
-              help="JSON evaluation report (dataset_version, dataset_kind, baseline, metrics).")
+@click.option(
+    "--report",
+    "report_path",
+    type=click.Path(exists=True),
+    default=None,
+    help="JSON evaluation report (dataset_version, dataset_kind, baseline, metrics).",
+)
 def models_register(version, model_name, trained_by, report_path):
     """Register a saved model version as a release candidate."""
     from ..models.database import db
     from .fraud.governance import register_candidate
 
     report = json.load(open(report_path)) if report_path else {}
-    click.echo(json.dumps(register_candidate(db.session, model_name, version, trained_by, report).to_dict()))
+    click.echo(
+        json.dumps(
+            register_candidate(
+                db.session, model_name, version, trained_by, report
+            ).to_dict()
+        )
+    )
 
 
 @models_cli.command("approve")
@@ -89,12 +106,16 @@ def models_activate(release_id):
     from ..models.database import db
     from .fraud.governance import activate
 
-    click.echo(json.dumps(activate(db.session, release_id, registry=_registry()).to_dict()))
+    click.echo(
+        json.dumps(activate(db.session, release_id, registry=_registry()).to_dict())
+    )
 
 
 @click.command("worker")
 @click.option("--once", is_flag=True, help="Run due jobs, then exit.")
-@click.option("--poll", default=1.0, show_default=True, help="Seconds to sleep when idle.")
+@click.option(
+    "--poll", default=1.0, show_default=True, help="Seconds to sleep when idle."
+)
 def worker_cmd(once, poll):
     """Run background jobs: webhook deliveries, workflow delays and event triggers."""
     from ..models.database import db
@@ -108,7 +129,9 @@ def worker_cmd(once, poll):
 
 
 @click.command("seed-sandbox")
-@click.option("--email", default=None, help="Seed the personal organization of this user.")
+@click.option(
+    "--email", default=None, help="Seed the personal organization of this user."
+)
 @click.option("--org", "org_id", default=None, help="Organization id to seed.")
 def seed_sandbox_cmd(email, org_id):
     """Create test wallets, payments, cases and workflows in an org's sandbox."""
@@ -122,7 +145,9 @@ def seed_sandbox_cmd(email, org_id):
     if not (email or org_id):
         raise click.UsageError("Pass --email or --org")
     if email:
-        user = db.session.execute(select(User).where(func.lower(User.email) == email.lower())).scalar()
+        user = db.session.execute(
+            select(User).where(func.lower(User.email) == email.lower())
+        ).scalar()
         if user is None:
             raise click.ClickException(f"No user with email {email}")
         org_id = ensure_personal_org(db.session, user).organization_id
@@ -130,8 +155,16 @@ def seed_sandbox_cmd(email, org_id):
 
 
 @click.command("seed-demo")
-@click.option("--accounts-only", is_flag=True, help="Create the sign-in accounts without activity data.")
-@click.option("--fresh", is_flag=True, help="Retire the existing demo workspace and build a new one.")
+@click.option(
+    "--accounts-only",
+    is_flag=True,
+    help="Create the sign-in accounts without activity data.",
+)
+@click.option(
+    "--fresh",
+    is_flag=True,
+    help="Retire the existing demo workspace and build a new one.",
+)
 def seed_demo_cmd(accounts_only, fresh):
     """Create the demo sign-in accounts and the Lumen Pay demo workspace (development only)."""
     from flask import current_app
@@ -140,7 +173,9 @@ def seed_demo_cmd(accounts_only, fresh):
     from .demo import ensure_demo, retire_demo_workspace
 
     if not current_app.config.get("DEMO_ACCOUNTS_ENABLED"):
-        raise click.ClickException("Demo accounts are disabled (DEMO_ACCOUNTS_ENABLED is off for this config).")
+        raise click.ClickException(
+            "Demo accounts are disabled (DEMO_ACCOUNTS_ENABLED is off for this config)."
+        )
     if fresh:
         retire_demo_workspace(db.session)
     click.echo(json.dumps(ensure_demo(db.session, with_data=not accounts_only)))

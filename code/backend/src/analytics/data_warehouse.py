@@ -435,7 +435,9 @@ class DataWarehouse:
         # Table and column names can't be bound as parameters: accept plain identifiers only.
         for ident in (rule.table_name, rule.column_name):
             if not _IDENTIFIER.fullmatch(str(ident or "")):
-                raise ValueError(f"Invalid SQL identifier in data quality rule: {ident!r}")
+                raise ValueError(
+                    f"Invalid SQL identifier in data quality rule: {ident!r}"
+                )
         if rule.rule_type == "not_null":
             # Identifiers are validated above; values are bound parameters.
             query = text(

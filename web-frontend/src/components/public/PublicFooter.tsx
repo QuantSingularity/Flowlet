@@ -3,8 +3,22 @@ import { Link } from "react-router-dom";
 import BrandLogo from "@/components/brand/BrandLogo";
 
 const COLUMNS = [
-  { title: "Product", links: [["Payments", "/payments"], ["Compliance", "/compliance"], ["Developers", "/developer"]] },
-  { title: "Account", links: [["Sign in", "/login"], ["Create account", "/register"], ["Reset password", "/forgot-password"]] },
+  {
+    title: "Product",
+    links: [
+      ["Payments", "/payments"],
+      ["Compliance", "/compliance"],
+      ["Developers", "/developer"],
+    ],
+  },
+  {
+    title: "Account",
+    links: [
+      ["Sign in", "/login"],
+      ["Create account", "/register"],
+      ["Reset password", "/forgot-password"],
+    ],
+  },
 ];
 
 /** The footer every public page shares. */
@@ -15,15 +29,25 @@ export default function PublicFooter() {
         <div className="space-y-3">
           <BrandLogo />
           <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
-            Wallets, payments, a double-entry ledger and explained fraud decisions, behind one API.
+            Wallets, payments, a double-entry ledger and explained fraud
+            decisions, behind one API.
           </p>
         </div>
         {COLUMNS.map((col) => (
           <div key={col.title}>
-            <h3 className="mb-3 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">{col.title}</h3>
+            <h3 className="mb-3 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+              {col.title}
+            </h3>
             <ul className="space-y-2 text-sm">
               {col.links.map(([label, to]) => (
-                <li key={label}><Link to={to} className="text-foreground/80 transition-colors hover:text-foreground">{label}</Link></li>
+                <li key={label}>
+                  <Link
+                    to={to}
+                    className="text-foreground/80 transition-colors hover:text-foreground"
+                  >
+                    {label}
+                  </Link>
+                </li>
               ))}
             </ul>
           </div>

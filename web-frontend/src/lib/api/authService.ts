@@ -15,7 +15,6 @@ export interface DemoAccount {
   description: string;
 }
 
-
 interface AuthResponse {
   user: User;
   access_token: string;
@@ -125,7 +124,10 @@ class AuthService {
   /** Demo logins offered on the sign-in page; empty when the backend has none (always in production). */
   async getDemoAccounts(): Promise<DemoAccount[]> {
     try {
-      const data = await apiClient.get<{ accounts?: DemoAccount[] }>("/auth/demo-accounts", { skipAuth: true });
+      const data = await apiClient.get<{ accounts?: DemoAccount[] }>(
+        "/auth/demo-accounts",
+        { skipAuth: true },
+      );
       return Array.isArray(data.accounts) ? data.accounts : [];
     } catch {
       return [];
@@ -143,7 +145,8 @@ class AuthService {
   }
 
   async refreshToken(): Promise<string> {
-    if (!(await renewSession())) throw new Error("Session could not be renewed");
+    if (!(await renewSession()))
+      throw new Error("Session could not be renewed");
     return TokenManager.getAccessToken() ?? "";
   }
 

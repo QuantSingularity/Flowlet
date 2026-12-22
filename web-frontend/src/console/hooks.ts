@@ -54,22 +54,30 @@ export function useAction() {
     },
     [],
   );
-  const run = useCallback(async <T,>(fn: () => Promise<T>, success?: string): Promise<T | undefined> => {
-    setBusy(true);
-    try {
-      const out = await fn();
-      if (success) toast.success(success);
-      return out;
-    } catch (e) {
-      const err = e as V2Error;
-      toast.error(err.message || "Something went wrong", {
-        description: err.code ? `${err.code}${err.requestId ? ` · request ${err.requestId.slice(0, 12)}` : ""}` : undefined,
-      });
-      return undefined;
-    } finally {
-      if (mounted.current) setBusy(false);
-    }
-  }, []);
+  const run = useCallback(
+    async <T>(
+      fn: () => Promise<T>,
+      success?: string,
+    ): Promise<T | undefined> => {
+      setBusy(true);
+      try {
+        const out = await fn();
+        if (success) toast.success(success);
+        return out;
+      } catch (e) {
+        const err = e as V2Error;
+        toast.error(err.message || "Something went wrong", {
+          description: err.code
+            ? `${err.code}${err.requestId ? ` · request ${err.requestId.slice(0, 12)}` : ""}`
+            : undefined,
+        });
+        return undefined;
+      } finally {
+        if (mounted.current) setBusy(false);
+      }
+    },
+    [],
+  );
   return { busy, run };
 }
 

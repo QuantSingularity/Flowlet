@@ -25,14 +25,25 @@ def stripe_webhook():
     from ..providers.stripe import parse_event
 
     payload = request.get_data()
-    verify_signature(request.headers.get("Stripe-Signature", ""), payload, _secret("STRIPE_WEBHOOK_SECRET"))
+    verify_signature(
+        request.headers.get("Stripe-Signature", ""),
+        payload,
+        _secret("STRIPE_WEBHOOK_SECRET"),
+    )
     event = json.loads(payload or b"{}")
     parsed = parse_event(event)
     if parsed is None:
         return {"received": True, "status": "ignored_type"}
     result, payment_hint = parsed
-    ev = process_event(db.session, "stripe", event.get("id") or uuid.uuid4().hex, event.get("type", ""),
-                       result, payment_hint, {"id": event.get("id"), "type": event.get("type")})
+    ev = process_event(
+        db.session,
+        "stripe",
+        event.get("id") or uuid.uuid4().hex,
+        event.get("type", ""),
+        result,
+        payment_hint,
+        {"id": event.get("id"), "type": event.get("type")},
+    )
     return {"received": True, "status": ev.status}
 
 
@@ -40,17 +51,30 @@ def stripe_webhook():
 def sandbox_webhook():
     """Sandbox provider notifications, signed with SANDBOX_WEBHOOK_SECRET."""
     payload = request.get_data()
-    verify_signature(request.headers.get("Flowlet-Signature", ""), payload, _secret("SANDBOX_WEBHOOK_SECRET"))
+    verify_signature(
+        request.headers.get("Flowlet-Signature", ""),
+        payload,
+        _secret("SANDBOX_WEBHOOK_SECRET"),
+    )
     event = json.loads(payload or b"{}")
     data = event.get("data") or {}
     if data.get("status") not in ("succeeded", "failed", "pending"):
         raise ValidationFailed("data.status must be succeeded, failed or pending")
     op = db.session.get(SandboxOperation, data.get("external_ref") or "")
-    result = ProviderResult(status=data["status"], external_ref=data.get("external_ref"),
-                            amount_minor=op.amount_minor if op else None)
-    ev = process_event(db.session, "sandbox", event.get("id") or uuid.uuid4().hex,
-                       event.get("type", "operation.updated"), result,
-                       op.payment_id if op else None, {"id": event.get("id"), "data": data})
+    result = ProviderResult(
+        status=data["status"],
+        external_ref=data.get("external_ref"),
+        amount_minor=op.amount_minor if op else None,
+    )
+    ev = process_event(
+        db.session,
+        "sandbox",
+        event.get("id") or uuid.uuid4().hex,
+        event.get("type", "operation.updated"),
+        result,
+        op.payment_id if op else None,
+        {"id": event.get("id"), "data": data},
+    )
     return {"received": True, "status": ev.status}
 
 
@@ -73,6 +97,16 @@ def sandbox_settle(ctx):
     if op is None:
         raise NotFound("Sandbox operation not found")
     db.session.commit()
-    ev = process_event(db.session, "sandbox", f"evt_sim_{uuid.uuid4().hex[:16]}", "operation.updated",
-                       op.result(), payment.id, {"simulated": True})
-    return {"payment": PaymentService(db.session).get(ctx, payment.id).to_dict(), "event": ev.to_dict()}
+    ev = process_event(
+        db.session,
+        "sandbox",
+        f"evt_sim_{uuid.uuid4().hex[:16]}",
+        "operation.updated",
+        op.result(),
+        payment.id,
+        {"simulated": True},
+    )
+    return {
+        "payment": PaymentService(db.session).get(ctx, payment.id).to_dict(),
+        "event": ev.to_dict(),
+    }

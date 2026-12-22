@@ -23,14 +23,23 @@ def utcnow():
 
 
 ASSIGNABLE = ("admin", "finance", "risk_analyst", "developer", "viewer")
-_RANK = {"viewer": 0, "risk_analyst": 1, "developer": 1, "finance": 1, "admin": 2, "owner": 3}
+_RANK = {
+    "viewer": 0,
+    "risk_analyst": 1,
+    "developer": 1,
+    "finance": 1,
+    "admin": 2,
+    "owner": 3,
+}
 
 
 class ApiCredential(Base):
     __tablename__ = "api_credentials"
 
     id = Column(String(40), primary_key=True, default=lambda: new_id("key"))
-    organization_id = Column(String(40), ForeignKey("organizations.id"), nullable=False, index=True)
+    organization_id = Column(
+        String(40), ForeignKey("organizations.id"), nullable=False, index=True
+    )
     environment = Column(String(10), nullable=False)
     name = Column(String(120), nullable=False)
     prefix = Column(String(24), nullable=False)
@@ -44,11 +53,17 @@ class ApiCredential(Base):
 
     def to_dict(self) -> dict:
         return {
-            "id": self.id, "name": self.name, "environment": self.environment,
-            "prefix": self.prefix, "role": self.role, "created_by": self.created_by,
+            "id": self.id,
+            "name": self.name,
+            "environment": self.environment,
+            "prefix": self.prefix,
+            "role": self.role,
+            "created_by": self.created_by,
             "rotated_from_id": self.rotated_from_id,
             "created_at": self.created_at.isoformat() if self.created_at else None,
-            "last_used_at": self.last_used_at.isoformat() if self.last_used_at else None,
+            "last_used_at": (
+                self.last_used_at.isoformat() if self.last_used_at else None
+            ),
             "revoked_at": self.revoked_at.isoformat() if self.revoked_at else None,
             "status": "revoked" if self.revoked_at else "active",
         }
@@ -62,7 +77,9 @@ def _new_token(environment: str) -> str:
     return f"fl_{'test' if environment == 'sandbox' else 'live'}_{secrets.token_urlsafe(32)}"
 
 
-def create_key(session, ctx, name: str, role: str = "developer", rotated_from_id: str = None):
+def create_key(
+    session, ctx, name: str, role: str = "developer", rotated_from_id: str = None
+):
     name = (name or "").strip()
     if not name:
         raise ValidationFailed("A key name is required")
@@ -71,9 +88,16 @@ def create_key(session, ctx, name: str, role: str = "developer", rotated_from_id
     if _RANK[role] > _RANK.get(ctx.role, 0):
         raise Forbidden("You can't create a key with more access than your own role")
     token = _new_token(ctx.environment)
-    cred = ApiCredential(organization_id=ctx.org_id, environment=ctx.environment, name=name[:120],
-                         prefix=token[:16], secret_hash=_hash(token), role=role,
-                         created_by=ctx.actor, rotated_from_id=rotated_from_id)
+    cred = ApiCredential(
+        organization_id=ctx.org_id,
+        environment=ctx.environment,
+        name=name[:120],
+        prefix=token[:16],
+        secret_hash=_hash(token),
+        role=role,
+        created_by=ctx.actor,
+        rotated_from_id=rotated_from_id,
+    )
     session.add(cred)
     session.flush()
     return cred, token
@@ -81,15 +105,26 @@ def create_key(session, ctx, name: str, role: str = "developer", rotated_from_id
 
 def get_key(session, ctx, key_id: str) -> ApiCredential:
     cred = session.get(ApiCredential, key_id)
-    if cred is None or cred.organization_id != ctx.org_id or cred.environment != ctx.environment:
+    if (
+        cred is None
+        or cred.organization_id != ctx.org_id
+        or cred.environment != ctx.environment
+    ):
         raise NotFound("API key not found")
     return cred
 
 
 def list_keys(session, ctx):
-    return list(session.execute(select(ApiCredential).where(
-        ApiCredential.organization_id == ctx.org_id, ApiCredential.environment == ctx.environment)
-        .order_by(ApiCredential.created_at.desc())).scalars())
+    return list(
+        session.execute(
+            select(ApiCredential)
+            .where(
+                ApiCredential.organization_id == ctx.org_id,
+                ApiCredential.environment == ctx.environment,
+            )
+            .order_by(ApiCredential.created_at.desc())
+        ).scalars()
+    )
 
 
 def revoke_key(session, ctx, key_id: str) -> ApiCredential:
@@ -110,8 +145,9 @@ def rotate_key(session, ctx, key_id: str):
 
 
 def authenticate_api_key(session, token: str) -> ApiCredential:
-    cred = session.execute(select(ApiCredential).where(
-        ApiCredential.secret_hash == _hash(token))).scalar_one_or_none()
+    cred = session.execute(
+        select(ApiCredential).where(ApiCredential.secret_hash == _hash(token))
+    ).scalar_one_or_none()
     if cred is None or cred.revoked_at is not None:
         raise Unauthorized("Invalid or revoked API key", code="API_KEY_INVALID")
     expected = "fl_test_" if cred.environment == "sandbox" else "fl_live_"

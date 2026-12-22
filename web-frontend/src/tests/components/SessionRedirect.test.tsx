@@ -14,7 +14,13 @@ import { SESSION_EXPIRED_EVENT, safeNext } from "@/lib/api/session";
 const store = (signedIn: boolean) =>
   configureStore({
     reducer: { auth: authReducer, ui: uiReducer },
-    preloadedState: { auth: { ...authReducer(undefined, { type: "init" }), isAuthenticated: signedIn, isLoading: false } },
+    preloadedState: {
+      auth: {
+        ...authReducer(undefined, { type: "init" }),
+        isAuthenticated: signedIn,
+        isLoading: false,
+      },
+    },
   });
 
 function Where() {
@@ -28,8 +34,22 @@ const app = (signedIn: boolean, path: string) =>
       <MemoryRouter initialEntries={[path]}>
         <SessionWatcher />
         <Routes>
-          <Route path="/login" element={<PublicRoute><Where /></PublicRoute>} />
-          <Route path="/app/*" element={<ProtectedRoute><Where /></ProtectedRoute>} />
+          <Route
+            path="/login"
+            element={
+              <PublicRoute>
+                <Where />
+              </PublicRoute>
+            }
+          />
+          <Route
+            path="/app/*"
+            element={
+              <ProtectedRoute>
+                <Where />
+              </ProtectedRoute>
+            }
+          />
         </Routes>
       </MemoryRouter>
     </Provider>,
@@ -38,19 +58,27 @@ const app = (signedIn: boolean, path: string) =>
 describe("returning after sign-in", () => {
   it("sends a signed-out visitor to sign-in with the page to come back to", () => {
     app(false, "/app/ledger?entry=je_1");
-    expect(screen.getByTestId("where")).toHaveTextContent("/login?next=%2Fapp%2Fledger%3Fentry%3Dje_1");
+    expect(screen.getByTestId("where")).toHaveTextContent(
+      "/login?next=%2Fapp%2Fledger%3Fentry%3Dje_1",
+    );
   });
 
   it("goes back to that page once signed in", () => {
     app(true, "/login?next=%2Fapp%2Fledger%3Fentry%3Dje_1");
-    expect(screen.getByTestId("where")).toHaveTextContent("/app/ledger?entry=je_1");
+    expect(screen.getByTestId("where")).toHaveTextContent(
+      "/app/ledger?entry=je_1",
+    );
   });
 
   it("signs out and keeps the page when the session can't be renewed", () => {
     app(true, "/app/fraud");
     expect(screen.getByTestId("where")).toHaveTextContent("/app/fraud");
-    act(() => { window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT)); });
-    expect(screen.getByTestId("where")).toHaveTextContent("/login?next=%2Fapp%2Ffraud");
+    act(() => {
+      window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+    });
+    expect(screen.getByTestId("where")).toHaveTextContent(
+      "/login?next=%2Fapp%2Ffraud",
+    );
   });
 
   it("only returns to pages inside Flowlet", () => {

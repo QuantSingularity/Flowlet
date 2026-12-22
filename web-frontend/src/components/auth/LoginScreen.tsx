@@ -80,11 +80,15 @@ const LoginScreen: React.FC = () => {
   const signInAsDemo = async (account: DemoAccount) => {
     setDemoBusy(account.key);
     try {
-      await dispatch(loginUser({ email: account.email, password: account.password })).unwrap();
+      await dispatch(
+        loginUser({ email: account.email, password: account.password }),
+      ).unwrap();
       toast.success(`Signed in as ${account.label.toLowerCase()}`);
       navigate(next);
     } catch (error: unknown) {
-      setError("root", { message: typeof error === "string" ? error : "Demo sign-in failed" });
+      setError("root", {
+        message: typeof error === "string" ? error : "Demo sign-in failed",
+      });
     } finally {
       setDemoBusy(null);
     }
@@ -313,10 +317,17 @@ const LoginScreen: React.FC = () => {
           </form>
 
           {demoAccounts.length > 0 && (
-            <section aria-labelledby="demo-heading" className="mt-6 rounded-xl border border-dashed border-primary/40 bg-primary/5 p-4">
+            <section
+              aria-labelledby="demo-heading"
+              className="mt-6 rounded-xl border border-dashed border-primary/40 bg-primary/5 p-4"
+            >
               <div className="mb-3 flex items-baseline justify-between gap-2">
-                <h3 id="demo-heading" className="text-sm font-semibold">Explore the demo</h3>
-                <span className="text-[11px] text-muted-foreground">Sandbox data · development only</span>
+                <h3 id="demo-heading" className="text-sm font-semibold">
+                  Explore the demo
+                </h3>
+                <span className="text-[11px] text-muted-foreground">
+                  Sandbox data · development only
+                </span>
               </div>
               <div className="space-y-2">
                 {demoAccounts.map((a) => (
@@ -328,13 +339,23 @@ const LoginScreen: React.FC = () => {
                     className="flex w-full items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2.5 text-left transition-colors hover:border-primary/60 hover:bg-primary/5 disabled:opacity-60"
                   >
                     <span className="min-w-0">
-                      <span className="block text-sm font-medium">Sign in as {a.label.toLowerCase()}</span>
-                      <span className="block text-xs text-muted-foreground">{a.description}</span>
+                      <span className="block text-sm font-medium">
+                        Sign in as {a.label.toLowerCase()}
+                      </span>
+                      <span className="block text-xs text-muted-foreground">
+                        {a.description}
+                      </span>
                       <span className="mt-1 block break-all font-mono text-[11px] text-muted-foreground">
                         {a.email} · {a.password}
                       </span>
                     </span>
-                    {demoBusy === a.key ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> : <span className="shrink-0 text-xs font-medium text-primary">Sign in →</span>}
+                    {demoBusy === a.key ? (
+                      <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+                    ) : (
+                      <span className="shrink-0 text-xs font-medium text-primary">
+                        Sign in →
+                      </span>
+                    )}
                   </button>
                 ))}
               </div>

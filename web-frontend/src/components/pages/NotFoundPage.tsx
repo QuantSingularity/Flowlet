@@ -10,7 +10,8 @@ const BackHome: React.FC = () => {
   return (
     <Button asChild className="bg-gradient-brand hover:opacity-90">
       <Link to={signedIn ? "/app" : "/home"}>
-        <ArrowLeft className="h-4 w-4 mr-2" /> {signedIn ? "Back to overview" : "Back to home"}
+        <ArrowLeft className="h-4 w-4 mr-2" />{" "}
+        {signedIn ? "Back to overview" : "Back to home"}
       </Link>
     </Button>
   );

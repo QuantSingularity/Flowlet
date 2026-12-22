@@ -4,6 +4,7 @@
 phones (375px), tablets (768px) and desktops, without changing what the product does.
 
 **Goals**
+
 - Console usable on a phone: menu in a slide-out drawer behind a menu button, a bottom bar with
   the main destinations, compact top bar. Tablet: icon-only rail; the menu button opens the full drawer.
 - Tables become cards on phones (header becomes the label), stay tables with horizontal scroll above.
@@ -24,11 +25,12 @@ home page gains a second figures row exactly as supplied: 2M+ transactions/day, 
 99.99% API uptime, < 1 day setup time. The sandbox examples in page previews are labelled as examples.
 
 **Approaches considered**
-1. *Shared kit first (chosen).* Make the shell and `ui.tsx` primitives responsive (DataTable card mode via
+
+1. _Shared kit first (chosen)._ Make the shell and `ui.tsx` primitives responsive (DataTable card mode via
    a width hook, Stat and PageHeader sizing, a `DetailPane` sheet), then touch individual screens only where
    their layout is custom. Most of the effect for the least code, and it stays consistent.
-2. *Per-screen rewrites.* More control, but 14 bespoke layouts would drift apart and take far longer.
-3. *Separate mobile app shell/routes.* Duplicates screens; rejected.
+2. _Per-screen rewrites._ More control, but 14 bespoke layouts would drift apart and take far longer.
+3. _Separate mobile app shell/routes._ Duplicates screens; rejected.
 
 **Decided.** Tailwind v4 responsive classes; the existing `useResponsive` hook (jsdom defaults to desktop,
 so current tests keep working); one `<nav aria-label="Console">` that changes form by width.

@@ -22,9 +22,19 @@ def _audit(ctx, action, payment, summary=None):
         from ..audit import record
     except ImportError:
         return
-    record(db.session, ctx, action, "payment", payment.id,
-           summary or {"amount": payment.to_dict()["amount"], "currency": payment.currency,
-                       "status": payment.status})
+    record(
+        db.session,
+        ctx,
+        action,
+        "payment",
+        payment.id,
+        summary
+        or {
+            "amount": payment.to_dict()["amount"],
+            "currency": payment.currency,
+            "status": payment.status,
+        },
+    )
     db.session.commit()
 
 
@@ -32,8 +42,14 @@ def _audit(ctx, action, payment, summary=None):
 @require("payments:read")
 def list_payments(ctx):
     limit, offset = paging()
-    rows = service().list(ctx, status=request.args.get("status"), type_=request.args.get("type"),
-                          wallet_id=request.args.get("wallet_id"), limit=limit, offset=offset)
+    rows = service().list(
+        ctx,
+        status=request.args.get("status"),
+        type_=request.args.get("type"),
+        wallet_id=request.args.get("wallet_id"),
+        limit=limit,
+        offset=offset,
+    )
     return {"data": [p.to_dict() for p in rows], "limit": limit, "offset": offset}
 
 
@@ -45,20 +61,43 @@ def create_payment(ctx):
     required(data, "type")
     amount, currency = amount_and_currency(data)
     svc = service()
-    common = dict(description=data.get("description"), metadata=data.get("metadata") or {},
-                  signals=signals(), idempotency_key=g.get("idempotency_key"))
+    common = dict(
+        description=data.get("description"),
+        metadata=data.get("metadata") or {},
+        signals=signals(),
+        idempotency_key=g.get("idempotency_key"),
+    )
     kind = data["type"]
     if kind == "transfer":
         required(data, "source_wallet_id", "dest_wallet_id")
-        p = svc.transfer(ctx, data["source_wallet_id"], data["dest_wallet_id"], amount, currency, **common)
+        p = svc.transfer(
+            ctx,
+            data["source_wallet_id"],
+            data["dest_wallet_id"],
+            amount,
+            currency,
+            **common
+        )
     elif kind == "deposit":
         required(data, "wallet_id")
-        p = svc.deposit(ctx, data["wallet_id"], amount, currency,
-                        provider=data.get("provider", "sandbox"), **common)
+        p = svc.deposit(
+            ctx,
+            data["wallet_id"],
+            amount,
+            currency,
+            provider=data.get("provider", "sandbox"),
+            **common
+        )
     elif kind == "withdrawal":
         required(data, "wallet_id")
-        p = svc.withdraw(ctx, data["wallet_id"], amount, currency,
-                         provider=data.get("provider", "sandbox"), **common)
+        p = svc.withdraw(
+            ctx,
+            data["wallet_id"],
+            amount,
+            currency,
+            provider=data.get("provider", "sandbox"),
+            **common
+        )
     else:
         raise ValidationFailed("type must be one of deposit, withdrawal, transfer")
     _audit(ctx, "payment.created", p)
@@ -85,13 +124,17 @@ def trace_payment(ctx, payment_id):
     try:
         from ..providers.events import events_for_payment
 
-        trace["provider_events"] = [e.to_dict() for e in events_for_payment(db.session, ctx, payment_id)]
+        trace["provider_events"] = [
+            e.to_dict() for e in events_for_payment(db.session, ctx, payment_id)
+        ]
     except ImportError:
         trace["provider_events"] = []
     try:
         from ..reconciliation.service import items_for_payment
 
-        trace["reconciliation"] = [i.to_dict() for i in items_for_payment(db.session, ctx, payment_id)]
+        trace["reconciliation"] = [
+            i.to_dict() for i in items_for_payment(db.session, ctx, payment_id)
+        ]
     except ImportError:
         trace["reconciliation"] = []
     return trace
@@ -104,10 +147,24 @@ def refund_payment(ctx, payment_id):
     data = body()
     svc = service()
     original = svc.get(ctx, payment_id)
-    amount = positive_minor(data["amount"], original.currency) if data.get("amount") not in (None, "") else None
-    r = svc.refund(ctx, payment_id, amount, reason=data.get("reason"),
-                   idempotency_key=g.get("idempotency_key"))
-    _audit(ctx, "payment.refunded", original, {"refund_id": r.id, "amount": r.to_dict()["amount"]})
+    amount = (
+        positive_minor(data["amount"], original.currency)
+        if data.get("amount") not in (None, "")
+        else None
+    )
+    r = svc.refund(
+        ctx,
+        payment_id,
+        amount,
+        reason=data.get("reason"),
+        idempotency_key=g.get("idempotency_key"),
+    )
+    _audit(
+        ctx,
+        "payment.refunded",
+        original,
+        {"refund_id": r.id, "amount": r.to_dict()["amount"]},
+    )
     return r.to_dict(), 201
 
 

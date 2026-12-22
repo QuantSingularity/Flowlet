@@ -24,8 +24,14 @@ from ..payments.models import IdempotencyKey
 
 def _request_hash() -> str:
     body = request.get_json(silent=True)
-    canonical = json.dumps(body, sort_keys=True, separators=(",", ":")) if body is not None else ""
-    return hashlib.sha256(f"{request.method} {request.path}\n{canonical}".encode()).hexdigest()
+    canonical = (
+        json.dumps(body, sort_keys=True, separators=(",", ":"))
+        if body is not None
+        else ""
+    )
+    return hashlib.sha256(
+        f"{request.method} {request.path}\n{canonical}".encode()
+    ).hexdigest()
 
 
 def idempotent(fn):
@@ -35,29 +41,42 @@ def idempotent(fn):
     def wrapper(ctx, *args, **kwargs):
         key = (request.headers.get("Idempotency-Key") or "").strip()
         if not key:
-            raise ValidationFailed("Send an Idempotency-Key header with money-moving requests",
-                                   code="IDEMPOTENCY_KEY_REQUIRED", status=400)
+            raise ValidationFailed(
+                "Send an Idempotency-Key header with money-moving requests",
+                code="IDEMPOTENCY_KEY_REQUIRED",
+                status=400,
+            )
         if len(key) > 200:
             raise ValidationFailed("Idempotency-Key is too long (max 200)", status=400)
         digest = _request_hash()
-        row = db.session.execute(select(IdempotencyKey).where(
-            IdempotencyKey.organization_id == ctx.org_id,
-            IdempotencyKey.environment == ctx.environment,
-            IdempotencyKey.key == key,
-        )).scalar_one_or_none()
+        row = db.session.execute(
+            select(IdempotencyKey).where(
+                IdempotencyKey.organization_id == ctx.org_id,
+                IdempotencyKey.environment == ctx.environment,
+                IdempotencyKey.key == key,
+            )
+        ).scalar_one_or_none()
         if row is not None:
             return _replay(row, digest)
-        row = IdempotencyKey(organization_id=ctx.org_id, environment=ctx.environment, key=key,
-                             endpoint=request.path, request_hash=digest)
+        row = IdempotencyKey(
+            organization_id=ctx.org_id,
+            environment=ctx.environment,
+            key=key,
+            endpoint=request.path,
+            request_hash=digest,
+        )
         db.session.add(row)
         try:
             db.session.commit()
         except IntegrityError:
             db.session.rollback()
-            existing = db.session.execute(select(IdempotencyKey).where(
-                IdempotencyKey.organization_id == ctx.org_id,
-                IdempotencyKey.environment == ctx.environment,
-                IdempotencyKey.key == key)).scalar_one()
+            existing = db.session.execute(
+                select(IdempotencyKey).where(
+                    IdempotencyKey.organization_id == ctx.org_id,
+                    IdempotencyKey.environment == ctx.environment,
+                    IdempotencyKey.key == key,
+                )
+            ).scalar_one()
             return _replay(existing, digest)
         row_id = row.id
         g.idempotency_key = key
@@ -93,7 +112,9 @@ def _unpack(response):
     else:
         body, status = response, 200
     if isinstance(body, Response):
-        return body.get_json(), body.status_code if not isinstance(response, tuple) else status
+        return body.get_json(), (
+            body.status_code if not isinstance(response, tuple) else status
+        )
     return body, status
 
 
@@ -106,9 +127,13 @@ def _json(body, status, replayed=False):
 
 def _replay(row: IdempotencyKey, digest: str):
     if row.request_hash != digest:
-        raise ValidationFailed("This Idempotency-Key was already used with a different request",
-                               code="IDEMPOTENCY_KEY_REUSED")
+        raise ValidationFailed(
+            "This Idempotency-Key was already used with a different request",
+            code="IDEMPOTENCY_KEY_REUSED",
+        )
     if row.status != "completed":
-        raise Conflict("A request with this Idempotency-Key is still in progress",
-                       code="IDEMPOTENCY_IN_PROGRESS")
+        raise Conflict(
+            "A request with this Idempotency-Key is still in progress",
+            code="IDEMPOTENCY_IN_PROGRESS",
+        )
     return _json(json.loads(row.response_body), row.response_code, replayed=True)

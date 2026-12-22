@@ -47,9 +47,7 @@ def to_minor(value, currency: str) -> int:
         raise InvalidAmount("Amount must be finite")
     scaled = amount.scaleb(exponent(currency))
     if scaled != scaled.to_integral_value():
-        raise InvalidAmount(
-            f"{currency} supports {exponent(currency)} decimal places"
-        )
+        raise InvalidAmount(f"{currency} supports {exponent(currency)} decimal places")
     return int(scaled)
 
 

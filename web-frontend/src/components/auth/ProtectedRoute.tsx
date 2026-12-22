@@ -18,7 +18,12 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   if (isLoading) return <LoadingScreen />;
   if (!isAuthenticated) {
     // Remember the page so sign-in can bring the user straight back to it.
-    return <Navigate to={`/login?next=${encodeURIComponent(pathname + search)}`} replace />;
+    return (
+      <Navigate
+        to={`/login?next=${encodeURIComponent(pathname + search)}`}
+        replace
+      />
+    );
   }
   if (requiredRole && user?.role !== requiredRole)
     return <Navigate to="/app" replace />;

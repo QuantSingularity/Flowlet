@@ -17,7 +17,18 @@ import traceback
 from datetime import datetime, timedelta, timezone
 from typing import Callable, Dict, Optional
 
-from sqlalchemy import JSON, Column, DateTime, Index, Integer, String, Text, or_, select, update
+from sqlalchemy import (
+    JSON,
+    Column,
+    DateTime,
+    Index,
+    Integer,
+    String,
+    Text,
+    or_,
+    select,
+    update,
+)
 
 from ..models.database import Base
 from . import new_id
@@ -44,7 +55,9 @@ class Job(Base):
     kind = Column(String(60), nullable=False)
     payload = Column(JSON, nullable=False, default=dict)
     organization_id = Column(String(40), nullable=True, index=True)
-    status = Column(String(20), nullable=False, default="queued")  # queued|running|succeeded|dead
+    status = Column(
+        String(20), nullable=False, default="queued"
+    )  # queued|running|succeeded|dead
     attempts = Column(Integer, nullable=False, default=0)
     max_attempts = Column(Integer, nullable=False, default=5)
     run_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
@@ -57,44 +70,72 @@ class Job(Base):
     __table_args__ = (Index("ix_jobs_due", "status", "run_at"),)
 
     def to_dict(self):
-        return {"id": self.id, "kind": self.kind, "status": self.status, "attempts": self.attempts,
-                "max_attempts": self.max_attempts, "run_at": _aware(self.run_at).isoformat(),
-                "last_error": self.last_error,
-                "finished_at": self.finished_at.isoformat() if self.finished_at else None}
+        return {
+            "id": self.id,
+            "kind": self.kind,
+            "status": self.status,
+            "attempts": self.attempts,
+            "max_attempts": self.max_attempts,
+            "run_at": _aware(self.run_at).isoformat(),
+            "last_error": self.last_error,
+            "finished_at": self.finished_at.isoformat() if self.finished_at else None,
+        }
 
 
 def handler(kind: str):
     def deco(fn):
         _handlers[kind] = fn
         return fn
+
     return deco
 
 
-def enqueue(session, kind: str, payload: dict, run_at: Optional[datetime] = None,
-            max_attempts: int = 5, org_id: Optional[str] = None) -> Job:
-    job = Job(kind=kind, payload=payload, run_at=run_at or utcnow(), max_attempts=max_attempts,
-              organization_id=org_id)
+def enqueue(
+    session,
+    kind: str,
+    payload: dict,
+    run_at: Optional[datetime] = None,
+    max_attempts: int = 5,
+    org_id: Optional[str] = None,
+) -> Job:
+    job = Job(
+        kind=kind,
+        payload=payload,
+        run_at=run_at or utcnow(),
+        max_attempts=max_attempts,
+        organization_id=org_id,
+    )
     session.add(job)
     return job
 
 
 def backoff_seconds(attempt: int, base: float = 2.0) -> float:
-    return min((2 ** attempt) * base, MAX_BACKOFF)
+    return min((2**attempt) * base, MAX_BACKOFF)
 
 
-def _claim(session, worker: str, now: datetime, org_id: Optional[str] = None) -> Optional[Job]:
+def _claim(
+    session, worker: str, now: datetime, org_id: Optional[str] = None
+) -> Optional[Job]:
     due = or_(
         (Job.status == "queued") & (Job.run_at <= now),
         (Job.status == "running") & (Job.lease_until < now),
     )
     if org_id is not None:
         due = due & (Job.organization_id == org_id)
-    for job_id in session.execute(select(Job.id).where(due).order_by(Job.run_at).limit(5)).scalars():
+    for job_id in session.execute(
+        select(Job.id).where(due).order_by(Job.run_at).limit(5)
+    ).scalars():
         # optimistic claim: only one worker's UPDATE matches the prior state
         claimed = session.execute(
-            update(Job).where(Job.id == job_id, due).values(
-                status="running", locked_by=worker, lease_until=now + timedelta(seconds=LEASE_SECONDS),
-                attempts=Job.attempts + 1).execution_options(synchronize_session=False)
+            update(Job)
+            .where(Job.id == job_id, due)
+            .values(
+                status="running",
+                locked_by=worker,
+                lease_until=now + timedelta(seconds=LEASE_SECONDS),
+                attempts=Job.attempts + 1,
+            )
+            .execution_options(synchronize_session=False)
         ).rowcount
         session.commit()
         if claimed:
@@ -102,8 +143,13 @@ def _claim(session, worker: str, now: datetime, org_id: Optional[str] = None) ->
     return None
 
 
-def run_once(session, worker: Optional[str] = None, now: Optional[datetime] = None,
-             base: float = 2.0, org_id: Optional[str] = None) -> Optional[Job]:
+def run_once(
+    session,
+    worker: Optional[str] = None,
+    now: Optional[datetime] = None,
+    base: float = 2.0,
+    org_id: Optional[str] = None,
+) -> Optional[Job]:
     """Claim and run one due job (optionally only one organization's). Returns it, or None if nothing was due."""
     worker = worker or f"{socket.gethostname()}:{id(session)}"
     now = now or utcnow()
@@ -121,7 +167,9 @@ def run_once(session, worker: Optional[str] = None, now: Optional[datetime] = No
         session.rollback()
         job = session.get(Job, job.id)
         job.last_error = f"{type(exc).__name__}: {exc}"[:2000]
-        logger.warning("job %s (%s) attempt %s failed: %s", job.id, job.kind, job.attempts, exc)
+        logger.warning(
+            "job %s (%s) attempt %s failed: %s", job.id, job.kind, job.attempts, exc
+        )
         logger.debug(traceback.format_exc())
         if job.attempts >= job.max_attempts:
             job.status, job.finished_at = "dead", utcnow()
@@ -133,7 +181,12 @@ def run_once(session, worker: Optional[str] = None, now: Optional[datetime] = No
     return job
 
 
-def run_pending(session, limit: int = 100, now: Optional[datetime] = None, org_id: Optional[str] = None) -> int:
+def run_pending(
+    session,
+    limit: int = 100,
+    now: Optional[datetime] = None,
+    org_id: Optional[str] = None,
+) -> int:
     """Run due jobs until none are left (or ``limit``). For tests and one-shot CLI use."""
     count = 0
     while count < limit and run_once(session, worker="inline", now=now, org_id=org_id):

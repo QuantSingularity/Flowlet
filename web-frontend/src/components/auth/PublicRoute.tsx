@@ -13,7 +13,8 @@ const PublicRoute: React.FC<PublicRouteProps> = ({ children }) => {
   const [params] = useSearchParams();
 
   if (isLoading) return <LoadingScreen />;
-  if (isAuthenticated) return <Navigate to={safeNext(params.get("next"))} replace />;
+  if (isAuthenticated)
+    return <Navigate to={safeNext(params.get("next"))} replace />;
 
   return <>{children}</>;
 };

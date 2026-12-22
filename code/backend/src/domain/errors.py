@@ -5,7 +5,13 @@ class DomainError(Exception):
     code = "DOMAIN_ERROR"
     status = 400
 
-    def __init__(self, message: str = "", code: str = None, status: int = None, details: dict = None):
+    def __init__(
+        self,
+        message: str = "",
+        code: str = None,
+        status: int = None,
+        details: dict = None,
+    ):
         super().__init__(message or self.__class__.__doc__ or self.code)
         self.details = details
         self.message = message or (self.__class__.__doc__ or self.code).strip()

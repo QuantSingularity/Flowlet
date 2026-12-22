@@ -20,9 +20,13 @@ def ledger_accounts(ctx):
 @require("ledger:read")
 def ledger_entries(ctx):
     limit, offset = paging()
-    rows = LedgerService(db.session).entries(ctx, limit=limit, offset=offset,
-                                             account_id=request.args.get("account_id"),
-                                             payment_id=request.args.get("payment_id"))
+    rows = LedgerService(db.session).entries(
+        ctx,
+        limit=limit,
+        offset=offset,
+        account_id=request.args.get("account_id"),
+        payment_id=request.args.get("payment_id"),
+    )
     return {"data": [e.to_dict() for e in rows], "limit": limit, "offset": offset}
 
 
@@ -36,11 +40,17 @@ def ledger_entry(ctx, entry_id):
 @require("ledger:read")
 def trial_balance(ctx):
     tb = LedgerService(db.session).trial_balance(ctx)
-    return {"data": [
-        {"currency": ccy, "total_debits": from_minor(v["total_debits_minor"], ccy),
-         "total_credits": from_minor(v["total_credits_minor"], ccy), "balanced": v["balanced"]}
-        for ccy, v in sorted(tb.items())
-    ]}
+    return {
+        "data": [
+            {
+                "currency": ccy,
+                "total_debits": from_minor(v["total_debits_minor"], ccy),
+                "total_credits": from_minor(v["total_credits_minor"], ccy),
+                "balanced": v["balanced"],
+            }
+            for ccy, v in sorted(tb.items())
+        ]
+    }
 
 
 @api_v2.get("/ledger/verify")

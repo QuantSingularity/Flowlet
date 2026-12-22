@@ -20,14 +20,22 @@ from .models import ModelRelease
 REQUIRED_METRICS = ("precision", "recall", "pr_auc")
 
 
-def register_candidate(session, model_name: str, version: str, trained_by: str,
-                       report: dict = None) -> ModelRelease:
-    existing = session.execute(select(ModelRelease).where(
-        ModelRelease.model_name == model_name, ModelRelease.version == version)).scalar_one_or_none()
+def register_candidate(
+    session, model_name: str, version: str, trained_by: str, report: dict = None
+) -> ModelRelease:
+    existing = session.execute(
+        select(ModelRelease).where(
+            ModelRelease.model_name == model_name, ModelRelease.version == version
+        )
+    ).scalar_one_or_none()
     if existing:
         raise Conflict("This model version is already registered")
-    rel = ModelRelease(model_name=model_name, version=version, trained_by=trained_by,
-                       evaluation_report=report or {})
+    rel = ModelRelease(
+        model_name=model_name,
+        version=version,
+        trained_by=trained_by,
+        evaluation_report=report or {},
+    )
     session.add(rel)
     session.commit()
     return rel
@@ -36,14 +44,18 @@ def register_candidate(session, model_name: str, version: str, trained_by: str,
 def _validate_report(report: dict):
     if not report:
         raise ValidationFailed("An evaluation report is required before approval")
-    missing = [k for k in ("dataset_version", "dataset_kind", "baseline") if not report.get(k)]
+    missing = [
+        k for k in ("dataset_version", "dataset_kind", "baseline") if not report.get(k)
+    ]
     metrics = report.get("metrics") or {}
     missing += [f"metrics.{m}" for m in REQUIRED_METRICS if metrics.get(m) is None]
     if missing:
         raise ValidationFailed(f"Evaluation report is missing: {', '.join(missing)}")
 
 
-def approve(session, release_id: str, approver: str, report: dict = None) -> ModelRelease:
+def approve(
+    session, release_id: str, approver: str, report: dict = None
+) -> ModelRelease:
     rel = session.get(ModelRelease, release_id)
     if rel is None:
         raise NotFound("Model release not found")
@@ -54,7 +66,11 @@ def approve(session, release_id: str, approver: str, report: dict = None) -> Mod
     _validate_report(rel.evaluation_report or {})
     if approver == rel.trained_by:
         raise Forbidden("The person who trained a model can't approve it")
-    rel.status, rel.approved_by, rel.approved_at = "approved", approver, datetime.now(timezone.utc)
+    rel.status, rel.approved_by, rel.approved_at = (
+        "approved",
+        approver,
+        datetime.now(timezone.utc),
+    )
     session.commit()
     return rel
 
@@ -67,8 +83,11 @@ def activate(session, release_id: str, registry=None) -> ModelRelease:
         raise Conflict("Only approved releases can be activated")
     if registry is not None:
         registry.promote(rel.model_name, rel.version)
-    for other in session.execute(select(ModelRelease).where(
-            ModelRelease.model_name == rel.model_name, ModelRelease.status == "active")).scalars():
+    for other in session.execute(
+        select(ModelRelease).where(
+            ModelRelease.model_name == rel.model_name, ModelRelease.status == "active"
+        )
+    ).scalars():
         other.status = "retired"
     rel.status, rel.activated_at = "active", datetime.now(timezone.utc)
     session.commit()
@@ -76,4 +95,8 @@ def activate(session, release_id: str, registry=None) -> ModelRelease:
 
 
 def releases(session):
-    return list(session.execute(select(ModelRelease).order_by(ModelRelease.created_at.desc())).scalars())
+    return list(
+        session.execute(
+            select(ModelRelease).order_by(ModelRelease.created_at.desc())
+        ).scalars()
+    )

@@ -16,12 +16,22 @@ export function renewSession(): Promise<boolean> {
   if (!refresh) return Promise.resolve(false);
   if (!inflight) {
     inflight = apiClient
-      .post<{ access_token?: string; refresh_token?: string }>("/auth/refresh", { refresh_token: refresh }, { skipAuth: true })
-      .then((data) => {
-        if (!data?.access_token) return false;
-        TokenManager.setTokens(String(data.access_token), data.refresh_token ? String(data.refresh_token) : undefined);
-        return true;
-      }, () => false)
+      .post<{ access_token?: string; refresh_token?: string }>(
+        "/auth/refresh",
+        { refresh_token: refresh },
+        { skipAuth: true },
+      )
+      .then(
+        (data) => {
+          if (!data?.access_token) return false;
+          TokenManager.setTokens(
+            String(data.access_token),
+            data.refresh_token ? String(data.refresh_token) : undefined,
+          );
+          return true;
+        },
+        () => false,
+      )
       .finally(() => {
         inflight = null;
       });
@@ -36,8 +46,17 @@ export function endSession(): void {
 }
 
 /** A page to return to after sign-in, only ever a path inside this app. */
-export function safeNext(next: string | null | undefined, fallback = "/app"): string {
-  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\") || next.startsWith("/login")) {
+export function safeNext(
+  next: string | null | undefined,
+  fallback = "/app",
+): string {
+  if (
+    !next ||
+    !next.startsWith("/") ||
+    next.startsWith("//") ||
+    next.startsWith("/\\") ||
+    next.startsWith("/login")
+  ) {
     return fallback;
   }
   return next;

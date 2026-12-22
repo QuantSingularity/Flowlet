@@ -19,7 +19,12 @@ const createStore = (signedIn = false) =>
   configureStore({
     reducer: { auth: authReducer, ui: uiReducer },
     preloadedState: signedIn
-      ? { auth: { ...authReducer(undefined, { type: "init" }), isAuthenticated: true } }
+      ? {
+          auth: {
+            ...authReducer(undefined, { type: "init" }),
+            isAuthenticated: true,
+          },
+        }
       : undefined,
   });
 
@@ -81,16 +86,32 @@ describe("LoginScreen", () => {
   });
 
   it("offers one-click demo sign-in when the backend lists demo accounts", async () => {
-    const account = { key: "demo", label: "Demo analyst", email: "demo@flowlet.example",
-      password: "FlowletDemo!2026", description: "Admin of the Lumen Pay demo workspace" };
+    const account = {
+      key: "demo",
+      label: "Demo analyst",
+      email: "demo@flowlet.example",
+      password: "FlowletDemo!2026",
+      description: "Admin of the Lumen Pay demo workspace",
+    };
     vi.spyOn(authService, "getDemoAccounts").mockResolvedValue([account]);
     const login = vi.spyOn(authService, "login").mockResolvedValue({
-      user: { id: "u1", email: account.email } as never, access_token: "t" });
+      user: { id: "u1", email: account.email } as never,
+      access_token: "t",
+    });
     renderLogin();
-    const button = await screen.findByRole("button", { name: /sign in as demo analyst/i });
-    expect(screen.getByText(/demo@flowlet.example · FlowletDemo!2026/)).toBeInTheDocument();
+    const button = await screen.findByRole("button", {
+      name: /sign in as demo analyst/i,
+    });
+    expect(
+      screen.getByText(/demo@flowlet.example · FlowletDemo!2026/),
+    ).toBeInTheDocument();
     await userEvent.click(button);
-    await waitFor(() => expect(login).toHaveBeenCalledWith({ email: account.email, password: account.password }));
+    await waitFor(() =>
+      expect(login).toHaveBeenCalledWith({
+        email: account.email,
+        password: account.password,
+      }),
+    );
   });
 });
 
@@ -106,11 +127,15 @@ describe("BrandLogo", () => {
 
   it("links to the home page when signed out", () => {
     renderLogo(false);
-    expect(screen.getByRole("link", { name: /flowlet, go to home page/i })).toHaveAttribute("href", "/home");
+    expect(
+      screen.getByRole("link", { name: /flowlet, go to home page/i }),
+    ).toHaveAttribute("href", "/home");
   });
 
   it("links to the console overview when signed in", () => {
     renderLogo(true);
-    expect(screen.getByRole("link", { name: /flowlet, go to overview/i })).toHaveAttribute("href", "/app");
+    expect(
+      screen.getByRole("link", { name: /flowlet, go to overview/i }),
+    ).toHaveAttribute("href", "/app");
   });
 });

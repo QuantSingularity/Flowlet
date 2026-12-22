@@ -17,11 +17,23 @@ from ..errors import ValidationFailed
 
 MAX_LENGTH = 500
 
-_BIN = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
-        ast.Div: operator.truediv, ast.Mod: operator.mod}
-_CMP = {ast.Eq: operator.eq, ast.NotEq: operator.ne, ast.Lt: operator.lt, ast.LtE: operator.le,
-        ast.Gt: operator.gt, ast.GtE: operator.ge,
-        ast.In: lambda a, b: a in b, ast.NotIn: lambda a, b: a not in b}
+_BIN = {
+    ast.Add: operator.add,
+    ast.Sub: operator.sub,
+    ast.Mult: operator.mul,
+    ast.Div: operator.truediv,
+    ast.Mod: operator.mod,
+}
+_CMP = {
+    ast.Eq: operator.eq,
+    ast.NotEq: operator.ne,
+    ast.Lt: operator.lt,
+    ast.LtE: operator.le,
+    ast.Gt: operator.gt,
+    ast.GtE: operator.ge,
+    ast.In: lambda a, b: a in b,
+    ast.NotIn: lambda a, b: a not in b,
+}
 
 
 def _decimal(v):
@@ -31,8 +43,15 @@ def _decimal(v):
         raise ValidationFailed(f"decimal(): '{v}' is not a number")
 
 
-_FUNCS = {"len": len, "lower": lambda s: str(s).lower(), "upper": lambda s: str(s).upper(),
-          "abs": abs, "min": min, "max": max, "decimal": _decimal}
+_FUNCS = {
+    "len": len,
+    "lower": lambda s: str(s).lower(),
+    "upper": lambda s: str(s).upper(),
+    "abs": abs,
+    "min": min,
+    "max": max,
+    "decimal": _decimal,
+}
 
 
 class ExpressionError(ValidationFailed):
@@ -49,16 +68,42 @@ def parse(source: str) -> ast.Expression:
     except SyntaxError as exc:
         raise ExpressionError(f"Invalid expression: {exc.msg}")
     for node in ast.walk(tree):
-        if isinstance(node, (ast.Expression, ast.BoolOp, ast.And, ast.Or, ast.UnaryOp, ast.Not,
-                             ast.USub, ast.BinOp, ast.Compare, ast.Constant, ast.Name, ast.Load,
-                             ast.List, ast.Tuple)) or type(node) in _BIN or type(node) in _CMP:
+        if (
+            isinstance(
+                node,
+                (
+                    ast.Expression,
+                    ast.BoolOp,
+                    ast.And,
+                    ast.Or,
+                    ast.UnaryOp,
+                    ast.Not,
+                    ast.USub,
+                    ast.BinOp,
+                    ast.Compare,
+                    ast.Constant,
+                    ast.Name,
+                    ast.Load,
+                    ast.List,
+                    ast.Tuple,
+                ),
+            )
+            or type(node) in _BIN
+            or type(node) in _CMP
+        ):
             continue
         if isinstance(node, ast.Attribute):
             if not _is_dotted(node):
-                raise ExpressionError("Only dotted context paths like payment.amount are allowed")
+                raise ExpressionError(
+                    "Only dotted context paths like payment.amount are allowed"
+                )
             continue
         if isinstance(node, ast.Call):
-            if not isinstance(node.func, ast.Name) or node.func.id not in _FUNCS or node.keywords:
+            if (
+                not isinstance(node.func, ast.Name)
+                or node.func.id not in _FUNCS
+                or node.keywords
+            ):
                 raise ExpressionError(f"Allowed functions: {', '.join(sorted(_FUNCS))}")
             continue
         raise ExpressionError(f"'{type(node).__name__}' is not allowed in expressions")
@@ -117,10 +162,16 @@ def _eval(node, ctx):
         return (not v) if isinstance(node.op, ast.Not) else -v
     if isinstance(node, ast.BinOp):
         left, right = _eval(node.left, ctx), _eval(node.right, ctx)
-        if isinstance(node.op, ast.Mult) and (isinstance(left, (str, list)) or isinstance(right, (str, list))):
+        if isinstance(node.op, ast.Mult) and (
+            isinstance(left, (str, list)) or isinstance(right, (str, list))
+        ):
             raise ExpressionError("Repeating text or lists is not allowed")
-        if isinstance(node.op, ast.Add) and isinstance(left, (str, list)) and \
-                len(left) + len(right if isinstance(right, (str, list)) else "") > 10_000:
+        if (
+            isinstance(node.op, ast.Add)
+            and isinstance(left, (str, list))
+            and len(left) + len(right if isinstance(right, (str, list)) else "")
+            > 10_000
+        ):
             raise ExpressionError("Result is too long")
         return _BIN[type(node.op)](left, right)
     if isinstance(node, ast.Compare):

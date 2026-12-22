@@ -7,9 +7,22 @@ _PATTERNS = (
     (re.compile(r"(?i)\b(Bearer)\s+[A-Za-z0-9._~+/=-]{8,}"), r"\1 [REDACTED]"),
     (re.compile(r"\bfl_(live|test)_[A-Za-z0-9]{6,}"), r"fl_\1_[REDACTED]"),
     (re.compile(r"\bwhsec_[A-Za-z0-9]{6,}"), "whsec_[REDACTED]"),
-    (re.compile(r"(?i)\b(password|secret|token|api_key)(['\"]?\s*[:=]\s*['\"]?)[^\s'\",}]+"), r"\1\2[REDACTED]"),
-    (re.compile(r"\b([A-Za-z0-9._%+-])[A-Za-z0-9._%+-]*@([A-Za-z0-9.-]+\.[A-Za-z]{2,})\b"), r"\1***@\2"),
-    (re.compile(r"\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){2,7}(?:\s?[A-Z0-9]{1,4})?\b"), "[IBAN REDACTED]"),
+    (
+        re.compile(
+            r"(?i)\b(password|secret|token|api_key)(['\"]?\s*[:=]\s*['\"]?)[^\s'\",}]+"
+        ),
+        r"\1\2[REDACTED]",
+    ),
+    (
+        re.compile(
+            r"\b([A-Za-z0-9._%+-])[A-Za-z0-9._%+-]*@([A-Za-z0-9.-]+\.[A-Za-z]{2,})\b"
+        ),
+        r"\1***@\2",
+    ),
+    (
+        re.compile(r"\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){2,7}(?:\s?[A-Z0-9]{1,4})?\b"),
+        "[IBAN REDACTED]",
+    ),
     (re.compile(r"\b(?:\d[ -]?){12,15}(\d{4})\b"), r"[CARD ****\1]"),
 )
 

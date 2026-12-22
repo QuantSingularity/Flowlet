@@ -17,9 +17,19 @@ from .util import body, paging
 @require("fraud:read")
 def fraud_alerts(ctx):
     limit, offset = paging()
-    rows = decisions.list_alerts(db.session, ctx, status=request.args.get("status"),
-                                 band=request.args.get("band"), limit=limit, offset=offset)
-    return {"data": [{**d.to_dict(), "payment": p.to_dict()} for d, p in rows], "limit": limit, "offset": offset}
+    rows = decisions.list_alerts(
+        db.session,
+        ctx,
+        status=request.args.get("status"),
+        band=request.args.get("band"),
+        limit=limit,
+        offset=offset,
+    )
+    return {
+        "data": [{**d.to_dict(), "payment": p.to_dict()} for d, p in rows],
+        "limit": limit,
+        "offset": offset,
+    }
 
 
 @api_v2.get("/fraud/cases/<payment_id>")
@@ -33,12 +43,20 @@ def fraud_case(ctx, payment_id):
     customer = None
     if w is not None:
         recent = svc.list(ctx, wallet_id=w.id, limit=10)
-        customer = {"owner_ref": w.owner_ref, "wallet": w.to_dict(),
-                    "wallet_age_days": None if not w.created_at else
-                    max(0, (p.created_at - w.created_at).days),
-                    "recent_payments": [r.to_dict() for r in recent if r.id != p.id][:8]}
-    return {"payment": p.to_dict(include_events=True), "decision": d.to_dict() if d else None,
-            "customer": customer, "graph": build_case_graph(db.session, ctx, p)}
+        customer = {
+            "owner_ref": w.owner_ref,
+            "wallet": w.to_dict(),
+            "wallet_age_days": (
+                None if not w.created_at else max(0, (p.created_at - w.created_at).days)
+            ),
+            "recent_payments": [r.to_dict() for r in recent if r.id != p.id][:8],
+        }
+    return {
+        "payment": p.to_dict(include_events=True),
+        "decision": d.to_dict() if d else None,
+        "customer": customer,
+        "graph": build_case_graph(db.session, ctx, p),
+    }
 
 
 @api_v2.post("/fraud/cases/<payment_id>/decide")
@@ -48,7 +66,14 @@ def fraud_decide(ctx, payment_id):
     action = data.get("action")
     if not action:
         raise ValidationFailed("action is required")
-    d = decisions.decide(db.session, ctx, payment_id, action, note=data.get("note"), label=data.get("label"))
+    d = decisions.decide(
+        db.session,
+        ctx,
+        payment_id,
+        action,
+        note=data.get("note"),
+        label=data.get("label"),
+    )
     return d.to_dict()
 
 
@@ -71,8 +96,11 @@ def _model_status() -> dict:
         if not ml_enabled():
             return {"mode": "rules_only", "reason": "ML disabled"}
         status = get_ml().fraud.get_model_status()
-        return {"mode": "model" if status.get("model_ready") else "rules_only",
-                "version": status.get("model_version"), "training_source": status.get("training_source")}
+        return {
+            "mode": "model" if status.get("model_ready") else "rules_only",
+            "version": status.get("model_version"),
+            "training_source": status.get("training_source"),
+        }
     except Exception as exc:
         return {"mode": "rules_only", "reason": str(exc)[:120]}
 
@@ -80,4 +108,7 @@ def _model_status() -> dict:
 @api_v2.get("/fraud/models")
 @require("fraud:read")
 def fraud_models(ctx):
-    return {"releases": [r.to_dict() for r in governance.releases(db.session)], "active": _model_status()}
+    return {
+        "releases": [r.to_dict() for r in governance.releases(db.session)],
+        "active": _model_status(),
+    }

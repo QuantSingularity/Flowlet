@@ -1,7 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Environment, selection, v2, V2Error } from "./api";
-import { ConsoleCtx, type ConsoleState, type Current, type Org } from "./consoleState";
+import {
+  ConsoleCtx,
+  type ConsoleState,
+  type Current,
+  type Org,
+} from "./consoleState";
 
 const THEME_KEY = "flowlet_console_theme";
 

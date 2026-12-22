@@ -27,7 +27,13 @@ const ROUTE: Record<string, (id: string) => string> = {
   compliance_case: (id) => `/app/compliance?case=${id}`,
 };
 
-export default function CommandBar({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+export default function CommandBar({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+}) {
   const navigate = useNavigate();
   const { can } = useConsole();
   const [q, setQ] = useState("");
@@ -59,24 +65,42 @@ export default function CommandBar({ open, onOpenChange }: { open: boolean; onOp
 
   return (
     <CommandDialog open={open} onOpenChange={onOpenChange}>
-      <CommandInput placeholder="Search payments, wallets, workflows by id, or jump to a page…" value={q} onValueChange={setQ} />
+      <CommandInput
+        placeholder="Search payments, wallets, workflows by id, or jump to a page…"
+        value={q}
+        onValueChange={setQ}
+      />
       <CommandList>
-        <CommandEmpty>{query.length >= 3 ? "No matches in this organization." : "Type at least 3 characters to search."}</CommandEmpty>
+        <CommandEmpty>
+          {query.length >= 3
+            ? "No matches in this organization."
+            : "Type at least 3 characters to search."}
+        </CommandEmpty>
         {hits.length > 0 && (
           <CommandGroup heading="Records">
             {hits.map((h) => (
-              <CommandItem key={`${h.type}:${h.id}`} value={`${h.id} ${h.label}`} onSelect={() => go(ROUTE[h.type]?.(h.id) ?? "/app")}>
+              <CommandItem
+                key={`${h.type}:${h.id}`}
+                value={`${h.id} ${h.label}`}
+                onSelect={() => go(ROUTE[h.type]?.(h.id) ?? "/app")}
+              >
                 <Hash className="h-3.5 w-3.5 text-c-faint" />
                 <span className="num text-[12px]">{h.id}</span>
                 <span className="ml-2 truncate text-c-muted">{h.label}</span>
-                <span className="ml-auto text-[10px] uppercase tracking-wider text-c-faint">{h.type.replace("_", " ")}</span>
+                <span className="ml-auto text-[10px] uppercase tracking-wider text-c-faint">
+                  {h.type.replace("_", " ")}
+                </span>
               </CommandItem>
             ))}
           </CommandGroup>
         )}
         <CommandGroup heading="Actions">
           {QUICK_ACTIONS.filter((a) => can(a.perm)).map((a) => (
-            <CommandItem key={a.label} value={a.label} onSelect={() => go(a.to)}>
+            <CommandItem
+              key={a.label}
+              value={a.label}
+              onSelect={() => go(a.to)}
+            >
               <a.icon className="h-3.5 w-3.5 text-c-faint" />
               {a.label}
             </CommandItem>
@@ -86,7 +110,11 @@ export default function CommandBar({ open, onOpenChange }: { open: boolean; onOp
           {NAV.flatMap((g) => g.items)
             .filter((i) => !i.perm || can(i.perm))
             .map((i) => (
-              <CommandItem key={i.to} value={`${i.label} ${i.keywords ?? ""}`} onSelect={() => go(i.to)}>
+              <CommandItem
+                key={i.to}
+                value={`${i.label} ${i.keywords ?? ""}`}
+                onSelect={() => go(i.to)}
+              >
                 <i.icon className="h-3.5 w-3.5 text-c-faint" />
                 {i.label}
               </CommandItem>

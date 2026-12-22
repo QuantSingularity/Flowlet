@@ -5,7 +5,9 @@ from src.config.settings import ProductionConfig
 STRONG = "x" * 48
 
 
-@pytest.mark.parametrize("jwt", ["", "dev-jwt-secret-change-in-production", "short", "test-" + "y" * 40])
+@pytest.mark.parametrize(
+    "jwt", ["", "dev-jwt-secret-change-in-production", "short", "test-" + "y" * 40]
+)
 def test_production_rejects_weak_jwt_secret(monkeypatch, jwt):
     monkeypatch.setenv("SECRET_KEY", STRONG)
     monkeypatch.setenv("JWT_SECRET_KEY", jwt)

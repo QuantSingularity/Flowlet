@@ -14,7 +14,10 @@ export default function SessionWatcher() {
   useEffect(() => {
     const onExpired = () => {
       dispatch(sessionExpired());
-      toast.info("Your session expired. Sign in again to pick up where you left off.", { id: "session-expired" });
+      toast.info(
+        "Your session expired. Sign in again to pick up where you left off.",
+        { id: "session-expired" },
+      );
     };
     window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);

@@ -35,10 +35,14 @@ class SandboxOperation(Base):
 
     def result(self) -> ProviderResult:
         return ProviderResult(
-            status=self.status, external_ref=self.id, amount_minor=self.amount_minor,
+            status=self.status,
+            external_ref=self.id,
+            amount_minor=self.amount_minor,
             currency=self.currency,
             failure_code="sandbox_declined" if self.status == "failed" else None,
-            failure_message="Declined by sandbox simulation" if self.status == "failed" else None,
+            failure_message=(
+                "Declined by sandbox simulation" if self.status == "failed" else None
+            ),
             raw={"simulated": True, "kind": self.kind, "payment_id": self.payment_id},
         )
 
@@ -50,12 +54,17 @@ class SandboxProvider(PaymentProvider):
     def _record(self, session, payment, kind: str) -> ProviderResult:
         meta = payment.meta or {}
         outcome = meta.get("simulate", "succeed")
-        status = {"succeed": "succeeded", "fail": "failed", "pending": "pending"}.get(outcome, "succeeded")
+        status = {"succeed": "succeeded", "fail": "failed", "pending": "pending"}.get(
+            outcome, "succeeded"
+        )
         op = SandboxOperation(
-            organization_id=payment.organization_id, environment=payment.environment,
-            kind=kind, payment_id=payment.id,
+            organization_id=payment.organization_id,
+            environment=payment.environment,
+            kind=kind,
+            payment_id=payment.id,
             amount_minor=int(meta.get("simulate_amount_minor", payment.amount_minor)),
-            currency=payment.currency, status=status,
+            currency=payment.currency,
+            status=status,
         )
         session.add(op)
         session.flush()
@@ -72,7 +81,11 @@ class SandboxProvider(PaymentProvider):
 
     def fetch(self, session, ctx, external_ref: str) -> Optional[ProviderResult]:
         op = session.get(SandboxOperation, external_ref)
-        if op is None or op.organization_id != ctx.org_id or op.environment != ctx.environment:
+        if (
+            op is None
+            or op.organization_id != ctx.org_id
+            or op.environment != ctx.environment
+        ):
             return None
         return op.result()
 

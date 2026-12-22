@@ -126,16 +126,27 @@ export default function HomePage() {
         <div className="mx-auto mt-16 grid max-w-4xl grid-cols-2 gap-x-6 gap-y-8 border-t border-border/50 pt-8 md:grid-cols-4">
           {stats.map((item) => (
             <div key={item.label} className="text-center">
-              <p className="text-xl font-bold text-foreground sm:text-2xl">{item.value}</p>
-              <p className="mt-0.5 text-xs text-muted-foreground">{item.label}</p>
+              <p className="text-xl font-bold text-foreground sm:text-2xl">
+                {item.value}
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {item.label}
+              </p>
             </div>
           ))}
         </div>
-        <div aria-label="Platform figures" className="mx-auto mt-8 grid max-w-4xl grid-cols-2 gap-x-6 gap-y-8 border-t border-border/50 pt-8 md:grid-cols-4">
+        <div
+          aria-label="Platform figures"
+          className="mx-auto mt-8 grid max-w-4xl grid-cols-2 gap-x-6 gap-y-8 border-t border-border/50 pt-8 md:grid-cols-4"
+        >
           {figures.map((item) => (
             <div key={item.label} className="text-center">
-              <p className="text-gradient text-2xl font-bold tabular-nums sm:text-3xl">{item.value}</p>
-              <p className="mt-0.5 text-xs text-muted-foreground">{item.label}</p>
+              <p className="text-gradient text-2xl font-bold tabular-nums sm:text-3xl">
+                {item.value}
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {item.label}
+              </p>
             </div>
           ))}
         </div>

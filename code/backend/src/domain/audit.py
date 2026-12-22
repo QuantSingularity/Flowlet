@@ -36,31 +36,63 @@ class AuditEvent(Base):
 
     def to_dict(self) -> dict:
         return {
-            "id": self.id, "environment": self.environment, "actor_type": self.actor_type,
-            "actor_id": self.actor_id, "action": self.action, "target_type": self.target_type,
-            "target_id": self.target_id, "summary": self.summary or {}, "request_id": self.request_id,
+            "id": self.id,
+            "environment": self.environment,
+            "actor_type": self.actor_type,
+            "actor_id": self.actor_id,
+            "action": self.action,
+            "target_type": self.target_type,
+            "target_id": self.target_id,
+            "summary": self.summary or {},
+            "request_id": self.request_id,
             "ip_address": self.ip_address,
             "created_at": self.created_at.isoformat() if self.created_at else None,
         }
 
 
-def record(session, ctx, action: str, target_type: str = None, target_id: str = None,
-           summary: dict = None) -> AuditEvent:
+def record(
+    session,
+    ctx,
+    action: str,
+    target_type: str = None,
+    target_id: str = None,
+    summary: dict = None,
+) -> AuditEvent:
     """Add an audit row to the current transaction (the caller commits)."""
     ip = None
     if has_request_context():
         ip = (request.headers.get("X-Forwarded-For") or request.remote_addr or "")[:64]
-    ev = AuditEvent(organization_id=ctx.org_id, environment=ctx.environment, actor_type=ctx.actor_type,
-                    actor_id=ctx.actor_id, action=action, target_type=target_type, target_id=target_id,
-                    summary=summary or {}, request_id=ctx.request_id, ip_address=ip)
+    ev = AuditEvent(
+        organization_id=ctx.org_id,
+        environment=ctx.environment,
+        actor_type=ctx.actor_type,
+        actor_id=ctx.actor_id,
+        action=action,
+        target_type=target_type,
+        target_id=target_id,
+        summary=summary or {},
+        request_id=ctx.request_id,
+        ip_address=ip,
+    )
     session.add(ev)
     return ev
 
 
-def query(session, ctx, action: str = None, target_id: str = None, limit: int = 50, offset: int = 0):
+def query(
+    session,
+    ctx,
+    action: str = None,
+    target_id: str = None,
+    limit: int = 50,
+    offset: int = 0,
+):
     stmt = select(AuditEvent).where(AuditEvent.organization_id == ctx.org_id)
     if action:
         stmt = stmt.where(AuditEvent.action.startswith(action, autoescape=True))
     if target_id:
         stmt = stmt.where(AuditEvent.target_id == target_id)
-    return list(session.execute(stmt.order_by(AuditEvent.created_at.desc()).limit(limit).offset(offset)).scalars())
+    return list(
+        session.execute(
+            stmt.order_by(AuditEvent.created_at.desc()).limit(limit).offset(offset)
+        ).scalars()
+    )

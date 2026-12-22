@@ -1,7 +1,7 @@
 # Architecture
 
 This describes the code as it is on the `shassani` branch (Flowlet 2.0,
-Release 1). Anything not built yet is listed under *Not built*. Grades per
+Release 1). Anything not built yet is listed under _Not built_. Grades per
 area are in `IMPLEMENTATION_STATUS.md`.
 
 ## Shape
@@ -166,15 +166,15 @@ their routes now redirect into the console.
 
 ## Operations
 
-| Concern | Mechanism |
-|---|---|
-| Schema | Alembic (`flask db upgrade`); production sets `AUTO_CREATE_TABLES = False` |
-| Seed data | `flask seed-sandbox --email you@example.test` (through the normal services, sandbox only) |
-| Demo workspace | `flask seed-demo`: two published logins and ~90 days of fictional sandbox activity, created through the normal services and back-dated (`src/domain/demo.py`). Gated by `DEMO_ACCOUNTS_ENABLED`; production refuses `FLOWLET_DEMO_ACCOUNTS=true` |
-| Background work | `flask worker` |
-| CORS | `CORS_ORIGINS` allowlist; production requires explicit `https://` origins |
-| Logs | `MaskingFilter` redacts emails, card numbers, IBANs, bearer tokens, API keys and secrets |
-| Smoke test | `python3 scripts/e2e_smoke.py http://localhost:8000` |
+| Concern         | Mechanism                                                                                                                                                                                                                                        |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Schema          | Alembic (`flask db upgrade`); production sets `AUTO_CREATE_TABLES = False`                                                                                                                                                                       |
+| Seed data       | `flask seed-sandbox --email you@example.test` (through the normal services, sandbox only)                                                                                                                                                        |
+| Demo workspace  | `flask seed-demo`: two published logins and ~90 days of fictional sandbox activity, created through the normal services and back-dated (`src/domain/demo.py`). Gated by `DEMO_ACCOUNTS_ENABLED`; production refuses `FLOWLET_DEMO_ACCOUNTS=true` |
+| Background work | `flask worker`                                                                                                                                                                                                                                   |
+| CORS            | `CORS_ORIGINS` allowlist; production requires explicit `https://` origins                                                                                                                                                                        |
+| Logs            | `MaskingFilter` redacts emails, card numbers, IBANs, bearer tokens, API keys and secrets                                                                                                                                                         |
+| Smoke test      | `python3 scripts/e2e_smoke.py http://localhost:8000`                                                                                                                                                                                             |
 
 ## Not built
 

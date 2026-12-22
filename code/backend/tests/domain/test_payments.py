@@ -26,7 +26,9 @@ def test_sandbox_deposit_posts_journal(funded, ledger, ctx, make_service):
 
 def test_pending_deposit_waits_for_provider(ledger, ctx, make_service):
     w = ledger.create_wallet(ctx, "EUR", owner_ref="c")
-    p = make_service().deposit(ctx, w.id, 5_000, "EUR", metadata={"simulate": "pending"})
+    p = make_service().deposit(
+        ctx, w.id, 5_000, "EUR", metadata={"simulate": "pending"}
+    )
     assert p.status == "processing"
     assert ledger.wallet_balance(w.id) == 0
 
@@ -117,7 +119,9 @@ def test_withdrawal_success_and_failure(funded, ledger, ctx, make_service):
     ok = make_service().withdraw(ctx, a.id, 10_000, "EUR")
     assert ok.status == "succeeded"
     assert ledger.wallet_balance(a.id) == 90_000
-    bad = make_service().withdraw(ctx, a.id, 10_000, "EUR", metadata={"simulate": "fail"})
+    bad = make_service().withdraw(
+        ctx, a.id, 10_000, "EUR", metadata={"simulate": "fail"}
+    )
     assert bad.status == "failed"
     assert ledger.wallet_balance(a.id) == 90_000
     held = ledger.ensure_system_accounts(ctx, "EUR")["held_funds"]
@@ -169,6 +173,7 @@ def test_tenant_isolation(funded, other_ctx, make_service):
 
 # ── API ──────────────────────────────────────────────────────────────────
 
+
 def _wallets(api_client, n=2):
     ids = []
     for i in range(n):
@@ -182,10 +187,15 @@ def test_api_requires_idempotency_key(api, app):
     from src.domain.fraud.screen import StaticScreener
     from src.domain.payments.service import PaymentService
 
-    app.config["PAYMENT_SERVICE_FACTORY"] = lambda s: PaymentService(s, screener=StaticScreener(5))
+    app.config["PAYMENT_SERVICE_FACTORY"] = lambda s: PaymentService(
+        s, screener=StaticScreener(5)
+    )
     c = api()
     w, _ = _wallets(c)
-    r = c.post("/payments", {"type": "deposit", "wallet_id": w, "amount": "10.00", "currency": "EUR"})
+    r = c.post(
+        "/payments",
+        {"type": "deposit", "wallet_id": w, "amount": "10.00", "currency": "EUR"},
+    )
     assert r.status_code == 400
     assert r.get_json()["error"]["code"] == "IDEMPOTENCY_KEY_REQUIRED"
 
@@ -194,7 +204,9 @@ def test_api_idempotent_replay_and_reuse(api, app):
     from src.domain.fraud.screen import StaticScreener
     from src.domain.payments.service import PaymentService
 
-    app.config["PAYMENT_SERVICE_FACTORY"] = lambda s: PaymentService(s, screener=StaticScreener(5))
+    app.config["PAYMENT_SERVICE_FACTORY"] = lambda s: PaymentService(
+        s, screener=StaticScreener(5)
+    )
     c = api()
     w, _ = _wallets(c)
     key = str(uuid.uuid4())
@@ -215,19 +227,56 @@ def test_api_money_strings_and_errors(api, app):
     from src.domain.fraud.screen import StaticScreener
     from src.domain.payments.service import PaymentService
 
-    app.config["PAYMENT_SERVICE_FACTORY"] = lambda s: PaymentService(s, screener=StaticScreener(5))
+    app.config["PAYMENT_SERVICE_FACTORY"] = lambda s: PaymentService(
+        s, screener=StaticScreener(5)
+    )
     c = api()
     a, b = _wallets(c)
-    assert c.post("/payments", {"type": "deposit", "wallet_id": a, "amount": "100.00", "currency": "EUR"},
-                  idem="k1").status_code == 201
-    r = c.post("/payments", {"type": "transfer", "source_wallet_id": a, "dest_wallet_id": b,
-                             "amount": "250.00", "currency": "EUR"}, idem="k2")
-    assert r.status_code == 422 and r.get_json()["error"]["code"] == "INSUFFICIENT_FUNDS"
-    r = c.post("/payments", {"type": "transfer", "source_wallet_id": a, "dest_wallet_id": b,
-                             "amount": 1.5, "currency": "EUR"}, idem="k3")
+    assert (
+        c.post(
+            "/payments",
+            {"type": "deposit", "wallet_id": a, "amount": "100.00", "currency": "EUR"},
+            idem="k1",
+        ).status_code
+        == 201
+    )
+    r = c.post(
+        "/payments",
+        {
+            "type": "transfer",
+            "source_wallet_id": a,
+            "dest_wallet_id": b,
+            "amount": "250.00",
+            "currency": "EUR",
+        },
+        idem="k2",
+    )
+    assert (
+        r.status_code == 422 and r.get_json()["error"]["code"] == "INSUFFICIENT_FUNDS"
+    )
+    r = c.post(
+        "/payments",
+        {
+            "type": "transfer",
+            "source_wallet_id": a,
+            "dest_wallet_id": b,
+            "amount": 1.5,
+            "currency": "EUR",
+        },
+        idem="k3",
+    )
     assert r.status_code == 422 and r.get_json()["error"]["code"] == "INVALID_AMOUNT"
-    r = c.post("/payments", {"type": "transfer", "source_wallet_id": a, "dest_wallet_id": b,
-                             "amount": "40.25", "currency": "EUR"}, idem="k4")
+    r = c.post(
+        "/payments",
+        {
+            "type": "transfer",
+            "source_wallet_id": a,
+            "dest_wallet_id": b,
+            "amount": "40.25",
+            "currency": "EUR",
+        },
+        idem="k4",
+    )
     assert r.status_code == 201
     p = r.get_json()
     assert p["amount"] == "40.25" and p["amount_minor"] == 4025
@@ -235,12 +284,24 @@ def test_api_money_strings_and_errors(api, app):
     assert trace["journal_entries"][0]["postings"][0]["amount"] == "40.25"
     assert c.get("/ledger/verify").get_json()["ok"] is True
     tb = c.get("/ledger/trial-balance").get_json()["data"]
-    assert tb == [{"currency": "EUR", "total_debits": "140.25", "total_credits": "140.25", "balanced": True}]
+    assert tb == [
+        {
+            "currency": "EUR",
+            "total_debits": "140.25",
+            "total_credits": "140.25",
+            "balanced": True,
+        }
+    ]
 
 
 def test_api_rejects_missing_and_foreign_org(api, client):
     c = api()
     assert client.get("/api/v2/payments").status_code == 401
-    r = client.get("/api/v2/payments", headers={"Authorization": f"Bearer {c.token}",
-                                                "X-Flowlet-Org": "org_doesnotexist"})
+    r = client.get(
+        "/api/v2/payments",
+        headers={
+            "Authorization": f"Bearer {c.token}",
+            "X-Flowlet-Org": "org_doesnotexist",
+        },
+    )
     assert r.status_code == 404

@@ -31,8 +31,13 @@ def _finish(resp):
 
 @api_v2.errorhandler(429)
 def _rate_limited(exc):
-    body = {"error": {"code": "RATE_LIMITED", "message": "Too many requests. Slow down and retry.",
-                      "request_id": g.get("request_id")}}
+    body = {
+        "error": {
+            "code": "RATE_LIMITED",
+            "message": "Too many requests. Slow down and retry.",
+            "request_id": g.get("request_id"),
+        }
+    }
     return jsonify(body), 429
 
 
@@ -46,14 +51,24 @@ def _domain_error(exc: DomainError):
     return jsonify(body), exc.status
 
 
-MONEY_ENDPOINTS = ("create_payment", "refund_payment", "reverse_payment", "approve_payment",
-                   "block_payment", "fraud_decide")
+MONEY_ENDPOINTS = (
+    "create_payment",
+    "refund_payment",
+    "reverse_payment",
+    "approve_payment",
+    "block_payment",
+    "fraud_decide",
+)
 
 
 def credential_key() -> str:
     """Rate-limit bucket: the caller's credential and org, never just the IP."""
     cred = request.headers.get("Authorization", "")
-    digest = hashlib.sha256(cred.encode()).hexdigest()[:24] if cred else request.remote_addr or "anon"
+    digest = (
+        hashlib.sha256(cred.encode()).hexdigest()[:24]
+        if cred
+        else request.remote_addr or "anon"
+    )
     return f"{digest}:{request.headers.get('X-Flowlet-Org', '-')}"
 
 
@@ -66,10 +81,15 @@ def _register_with_limits(app) -> None:
         return
     # Operators share office IPs: v2 is limited per credential, not by the global per-IP default.
     limiter.exempt(api_v2, flags=ExemptionScope.DEFAULT | ExemptionScope.APPLICATION)
-    limiter.limit(app.config.get("V2_RATE_LIMIT", "3000 per hour"), key_func=credential_key)(api_v2)
+    limiter.limit(
+        app.config.get("V2_RATE_LIMIT", "3000 per hour"), key_func=credential_key
+    )(api_v2)
     app.register_blueprint(api_v2)
-    money = limiter.limit(app.config.get("V2_MONEY_RATE_LIMIT", "60 per minute"),
-                          key_func=credential_key, override_defaults=False)
+    money = limiter.limit(
+        app.config.get("V2_MONEY_RATE_LIMIT", "60 per minute"),
+        key_func=credential_key,
+        override_defaults=False,
+    )
     for name in MONEY_ENDPOINTS:
         endpoint = f"{api_v2.name}.{name}"
         app.view_functions[endpoint] = money(app.view_functions[endpoint])
@@ -78,8 +98,17 @@ def _register_with_limits(app) -> None:
 def register_api(app) -> None:
     from . import ledger, payments, wallets  # noqa: F401  (route modules)
 
-    for name in ("tenancy", "reconciliation", "webhooks", "fraud", "compliance",
-                 "workflows", "developers", "system", "insights"):
+    for name in (
+        "tenancy",
+        "reconciliation",
+        "webhooks",
+        "fraud",
+        "compliance",
+        "workflows",
+        "developers",
+        "system",
+        "insights",
+    ):
         try:
             __import__(f"{__name__}.{name}")
         except ModuleNotFoundError as exc:

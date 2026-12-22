@@ -23,8 +23,13 @@ class RequestContext:
 
     @classmethod
     def system(cls, org_id: str, environment: str = "sandbox") -> "RequestContext":
-        return cls(org_id=org_id, environment=environment, actor_type="system",
-                   actor_id="system", role="owner")
+        return cls(
+            org_id=org_id,
+            environment=environment,
+            actor_type="system",
+            actor_id="system",
+            role="owner",
+        )
 
     @property
     def actor(self) -> str:

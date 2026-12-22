@@ -19,16 +19,27 @@ from .util import body, paging
 @api_v2.get("/workflow-templates")
 @require("workflows:read")
 def workflow_templates(ctx):
-    return {"data": TEMPLATES, "node_types": engine.NODE_TYPES, "trigger_events": engine.TRIGGER_EVENTS}
+    return {
+        "data": TEMPLATES,
+        "node_types": engine.NODE_TYPES,
+        "trigger_events": engine.TRIGGER_EVENTS,
+    }
 
 
 @api_v2.get("/workflows")
 @require("workflows:read")
 def list_workflows(ctx):
     limit, offset = paging()
-    rows = db.session.execute(select(WorkflowDefinition).where(
-        WorkflowDefinition.organization_id == ctx.org_id, WorkflowDefinition.environment == ctx.environment)
-        .order_by(WorkflowDefinition.updated_at.desc()).limit(limit).offset(offset)).scalars()
+    rows = db.session.execute(
+        select(WorkflowDefinition)
+        .where(
+            WorkflowDefinition.organization_id == ctx.org_id,
+            WorkflowDefinition.environment == ctx.environment,
+        )
+        .order_by(WorkflowDefinition.updated_at.desc())
+        .limit(limit)
+        .offset(offset)
+    ).scalars()
     return {"data": [d.to_dict(include_graph=False) for d in rows]}
 
 
@@ -36,8 +47,17 @@ def list_workflows(ctx):
 @require("workflows:manage")
 def create_workflow(ctx):
     data = body()
-    graph = {"nodes": [{"id": "start", "type": "trigger", "config": {"type": "manual"},
-                        "position": {"x": 0, "y": 0}}], "edges": []}
+    graph = {
+        "nodes": [
+            {
+                "id": "start",
+                "type": "trigger",
+                "config": {"type": "manual"},
+                "position": {"x": 0, "y": 0},
+            }
+        ],
+        "edges": [],
+    }
     template = None
     if data.get("template"):
         t = get_template(data["template"])
@@ -47,12 +67,20 @@ def create_workflow(ctx):
     name = (data.get("name") or (t["name"] if template else "")).strip()
     if not name:
         raise ValidationFailed("name is required")
-    d = WorkflowDefinition(organization_id=ctx.org_id, environment=ctx.environment, name=name[:120],
-                           description=data.get("description") or (t["description"] if template else None),
-                           draft_graph=graph, template=template, created_by=ctx.actor)
+    d = WorkflowDefinition(
+        organization_id=ctx.org_id,
+        environment=ctx.environment,
+        name=name[:120],
+        description=data.get("description") or (t["description"] if template else None),
+        draft_graph=graph,
+        template=template,
+        created_by=ctx.actor,
+    )
     db.session.add(d)
     db.session.flush()
-    audit.record(db.session, ctx, "workflow.created", "workflow", d.id, {"template": template})
+    audit.record(
+        db.session, ctx, "workflow.created", "workflow", d.id, {"template": template}
+    )
     db.session.commit()
     return d.to_dict(), 201
 
@@ -61,9 +89,17 @@ def create_workflow(ctx):
 @require("workflows:read")
 def get_workflow(ctx, definition_id):
     d = engine.get_definition(db.session, ctx, definition_id)
-    versions = db.session.execute(select(WorkflowVersion).where(WorkflowVersion.definition_id == d.id)
-                                  .order_by(WorkflowVersion.number.desc())).scalars()
-    return {**d.to_dict(), "versions": [{k: v for k, v in x.to_dict().items() if k != "graph"} for x in versions]}
+    versions = db.session.execute(
+        select(WorkflowVersion)
+        .where(WorkflowVersion.definition_id == d.id)
+        .order_by(WorkflowVersion.number.desc())
+    ).scalars()
+    return {
+        **d.to_dict(),
+        "versions": [
+            {k: v for k, v in x.to_dict().items() if k != "graph"} for x in versions
+        ],
+    }
 
 
 @api_v2.put("/workflows/<definition_id>/draft")
@@ -93,7 +129,10 @@ def validate_workflow(ctx):
         engine.validate_graph(body().get("graph"))
         return {"valid": True, "problems": []}
     except ValidationFailed as exc:
-        return {"valid": False, "problems": (exc.details or {}).get("problems", [exc.message])}
+        return {
+            "valid": False,
+            "problems": (exc.details or {}).get("problems", [exc.message]),
+        }
 
 
 @api_v2.post("/workflows/<definition_id>/publish")
@@ -116,7 +155,13 @@ def archive_workflow(ctx, definition_id):
 @require("workflows:run")
 def start_workflow_run(ctx, definition_id):
     data = body()
-    run = engine.start_run(db.session, ctx, definition_id, mode=data.get("mode", "live"), input=data.get("input"))
+    run = engine.start_run(
+        db.session,
+        ctx,
+        definition_id,
+        mode=data.get("mode", "live"),
+        input=data.get("input"),
+    )
     return run.to_dict(steps=engine.steps_for(db.session, run.id)), 201
 
 
@@ -125,8 +170,13 @@ def start_workflow_run(ctx, definition_id):
 def list_workflow_runs(ctx, definition_id):
     engine.get_definition(db.session, ctx, definition_id)
     limit, offset = paging()
-    rows = db.session.execute(select(WorkflowRun).where(WorkflowRun.definition_id == definition_id)
-                              .order_by(WorkflowRun.created_at.desc()).limit(limit).offset(offset)).scalars()
+    rows = db.session.execute(
+        select(WorkflowRun)
+        .where(WorkflowRun.definition_id == definition_id)
+        .order_by(WorkflowRun.created_at.desc())
+        .limit(limit)
+        .offset(offset)
+    ).scalars()
     return {"data": [r.to_dict() for r in rows]}
 
 
@@ -134,11 +184,15 @@ def list_workflow_runs(ctx, definition_id):
 @require("workflows:read")
 def list_all_workflow_runs(ctx):
     limit, offset = paging()
-    stmt = select(WorkflowRun).where(WorkflowRun.organization_id == ctx.org_id,
-                                     WorkflowRun.environment == ctx.environment)
+    stmt = select(WorkflowRun).where(
+        WorkflowRun.organization_id == ctx.org_id,
+        WorkflowRun.environment == ctx.environment,
+    )
     if request.args.get("status"):
         stmt = stmt.where(WorkflowRun.status == request.args["status"])
-    rows = db.session.execute(stmt.order_by(WorkflowRun.created_at.desc()).limit(limit).offset(offset)).scalars()
+    rows = db.session.execute(
+        stmt.order_by(WorkflowRun.created_at.desc()).limit(limit).offset(offset)
+    ).scalars()
     return {"data": [r.to_dict() for r in rows]}
 
 

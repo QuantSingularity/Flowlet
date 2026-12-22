@@ -32,17 +32,25 @@ class Payment(Base):
     __tablename__ = "payments"
 
     id = Column(String(40), primary_key=True, default=lambda: new_id("pay"))
-    organization_id = Column(String(40), ForeignKey("organizations.id"), nullable=False, index=True)
+    organization_id = Column(
+        String(40), ForeignKey("organizations.id"), nullable=False, index=True
+    )
     environment = Column(String(10), nullable=False)
     type = Column(String(20), nullable=False)
     status = Column(String(24), nullable=False, default="created")
     amount_minor = Column(BigInteger, nullable=False)
     currency = Column(String(3), nullable=False)
-    source_wallet_id = Column(String(40), ForeignKey("wallets.id"), nullable=True, index=True)
-    dest_wallet_id = Column(String(40), ForeignKey("wallets.id"), nullable=True, index=True)
+    source_wallet_id = Column(
+        String(40), ForeignKey("wallets.id"), nullable=True, index=True
+    )
+    dest_wallet_id = Column(
+        String(40), ForeignKey("wallets.id"), nullable=True, index=True
+    )
     provider = Column(String(20), nullable=False, default="internal")
     external_ref = Column(String(120), nullable=True, index=True)
-    original_payment_id = Column(String(40), ForeignKey("payments.id"), nullable=True, index=True)
+    original_payment_id = Column(
+        String(40), ForeignKey("payments.id"), nullable=True, index=True
+    )
     refunded_minor = Column(BigInteger, nullable=False, default=0)
     description = Column(String(500), nullable=True)
     meta = Column("metadata", JSON, nullable=True)
@@ -53,13 +61,21 @@ class Payment(Base):
     idempotency_key = Column(String(200), nullable=True)
     created_by = Column(String(120), nullable=True)
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
-    updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
+    updated_at = Column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False
+    )
 
-    events = relationship("PaymentEvent", lazy="selectin", order_by="PaymentEvent.seq",
-                          back_populates="payment")
+    events = relationship(
+        "PaymentEvent",
+        lazy="selectin",
+        order_by="PaymentEvent.seq",
+        back_populates="payment",
+    )
 
     __table_args__ = (
-        Index("ix_payment_org_env_created", "organization_id", "environment", "created_at"),
+        Index(
+            "ix_payment_org_env_created", "organization_id", "environment", "created_at"
+        ),
         Index("ix_payment_provider_ref", "provider", "external_ref"),
     )
 
@@ -101,9 +117,13 @@ class PaymentEvent(Base):
     __tablename__ = "payment_events"
 
     id = Column(String(40), primary_key=True, default=lambda: new_id("pev"))
-    payment_id = Column(String(40), ForeignKey("payments.id"), nullable=False, index=True)
+    payment_id = Column(
+        String(40), ForeignKey("payments.id"), nullable=False, index=True
+    )
     seq = Column(Integer, nullable=False, default=0)
-    kind = Column(String(40), nullable=False)  # transition | provider_call | ignored | note
+    kind = Column(
+        String(40), nullable=False
+    )  # transition | provider_call | ignored | note
     from_status = Column(String(24), nullable=True)
     to_status = Column(String(24), nullable=True)
     reason = Column(String(500), nullable=True)
@@ -140,4 +160,8 @@ class IdempotencyKey(Base):
     response_body = Column(Text, nullable=True)
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
 
-    __table_args__ = (UniqueConstraint("organization_id", "environment", "key", name="uq_idempotency_key"),)
+    __table_args__ = (
+        UniqueConstraint(
+            "organization_id", "environment", "key", name="uq_idempotency_key"
+        ),
+    )

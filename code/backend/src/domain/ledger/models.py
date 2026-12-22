@@ -37,7 +37,9 @@ class LedgerAccount(Base):
     __tablename__ = "ledger_accounts"
 
     id = Column(String(40), primary_key=True, default=lambda: new_id("la"))
-    organization_id = Column(String(40), ForeignKey("organizations.id"), nullable=False, index=True)
+    organization_id = Column(
+        String(40), ForeignKey("organizations.id"), nullable=False, index=True
+    )
     environment = Column(String(10), nullable=False)
     code = Column(String(60), nullable=False)
     name = Column(String(200), nullable=False)
@@ -48,8 +50,13 @@ class LedgerAccount(Base):
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
 
     __table_args__ = (
-        UniqueConstraint("organization_id", "environment", "code", "currency",
-                         name="uq_ledger_account_code"),
+        UniqueConstraint(
+            "organization_id",
+            "environment",
+            "code",
+            "currency",
+            name="uq_ledger_account_code",
+        ),
         CheckConstraint(f"type IN {ACCOUNT_TYPES}", name="ck_ledger_account_type"),
     )
 
@@ -76,13 +83,19 @@ class Wallet(Base):
     __tablename__ = "wallets"
 
     id = Column(String(40), primary_key=True, default=lambda: new_id("wal"))
-    organization_id = Column(String(40), ForeignKey("organizations.id"), nullable=False, index=True)
+    organization_id = Column(
+        String(40), ForeignKey("organizations.id"), nullable=False, index=True
+    )
     environment = Column(String(10), nullable=False)
     owner_ref = Column(String(120), nullable=False, index=True)
     label = Column(String(120), nullable=True)
     currency = Column(String(3), nullable=False)
-    status = Column(String(20), nullable=False, default="active")  # active|frozen|closed
-    ledger_account_id = Column(String(40), ForeignKey("ledger_accounts.id"), nullable=False, unique=True)
+    status = Column(
+        String(20), nullable=False, default="active"
+    )  # active|frozen|closed
+    ledger_account_id = Column(
+        String(40), ForeignKey("ledger_accounts.id"), nullable=False, unique=True
+    )
     daily_limit_minor = Column(BigInteger, nullable=True)
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
 
@@ -103,8 +116,11 @@ class Wallet(Base):
             "balance": from_minor(self.balance_minor, self.currency),
             "balance_minor": self.balance_minor,
             "ledger_account_id": self.ledger_account_id,
-            "daily_limit": from_minor(self.daily_limit_minor, self.currency)
-            if self.daily_limit_minor is not None else None,
+            "daily_limit": (
+                from_minor(self.daily_limit_minor, self.currency)
+                if self.daily_limit_minor is not None
+                else None
+            ),
             "created_at": self.created_at.isoformat() if self.created_at else None,
         }
 
@@ -113,20 +129,29 @@ class JournalEntry(Base):
     __tablename__ = "journal_entries"
 
     id = Column(String(40), primary_key=True, default=lambda: new_id("je"))
-    organization_id = Column(String(40), ForeignKey("organizations.id"), nullable=False, index=True)
+    organization_id = Column(
+        String(40), ForeignKey("organizations.id"), nullable=False, index=True
+    )
     environment = Column(String(10), nullable=False)
     kind = Column(String(40), nullable=False)
     reference = Column(String(120), nullable=True)
     payment_id = Column(String(40), nullable=True, index=True)
-    reverses_id = Column(String(40), ForeignKey("journal_entries.id"), nullable=True, unique=True)
+    reverses_id = Column(
+        String(40), ForeignKey("journal_entries.id"), nullable=True, unique=True
+    )
     memo = Column(Text, nullable=True)
     created_by = Column(String(120), nullable=True)
     posted_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
 
-    postings = relationship("Posting", back_populates="entry", lazy="selectin",
-                            order_by="Posting.seq")
+    postings = relationship(
+        "Posting", back_populates="entry", lazy="selectin", order_by="Posting.seq"
+    )
 
-    __table_args__ = (Index("ix_journal_org_env_posted", "organization_id", "environment", "posted_at"),)
+    __table_args__ = (
+        Index(
+            "ix_journal_org_env_posted", "organization_id", "environment", "posted_at"
+        ),
+    )
 
     def to_dict(self) -> dict:
         return {
@@ -146,11 +171,15 @@ class Posting(Base):
     __tablename__ = "postings"
 
     id = Column(String(40), primary_key=True, default=lambda: new_id("pst"))
-    entry_id = Column(String(40), ForeignKey("journal_entries.id"), nullable=False, index=True)
+    entry_id = Column(
+        String(40), ForeignKey("journal_entries.id"), nullable=False, index=True
+    )
     seq = Column(BigInteger, nullable=False, default=0)
     organization_id = Column(String(40), nullable=False)
     environment = Column(String(10), nullable=False)
-    ledger_account_id = Column(String(40), ForeignKey("ledger_accounts.id"), nullable=False, index=True)
+    ledger_account_id = Column(
+        String(40), ForeignKey("ledger_accounts.id"), nullable=False, index=True
+    )
     direction = Column(String(6), nullable=False)
     amount_minor = Column(BigInteger, nullable=False)
     currency = Column(String(3), nullable=False)
@@ -160,7 +189,9 @@ class Posting(Base):
 
     __table_args__ = (
         CheckConstraint("amount_minor > 0", name="ck_posting_positive"),
-        CheckConstraint("direction IN ('debit', 'credit')", name="ck_posting_direction"),
+        CheckConstraint(
+            "direction IN ('debit', 'credit')", name="ck_posting_direction"
+        ),
     )
 
     def to_dict(self) -> dict:

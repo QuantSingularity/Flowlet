@@ -16,7 +16,13 @@ export class V2Error extends Error {
   details?: Record<string, unknown>;
   requestId?: string;
 
-  constructor(status: number, code: string, message: string, details?: Record<string, unknown>, requestId?: string) {
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    details?: Record<string, unknown>,
+    requestId?: string,
+  ) {
     super(message);
     this.status = status;
     this.code = code;
@@ -76,7 +82,10 @@ type Options = {
   retried?: boolean;
 };
 
-export async function v2<T = unknown>(path: string, opts: Options = {}): Promise<T> {
+export async function v2<T = unknown>(
+  path: string,
+  opts: Options = {},
+): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
   const token = TokenManager.getAccessToken();
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -96,7 +105,11 @@ export async function v2<T = unknown>(path: string, opts: Options = {}): Promise
     });
   } catch (e) {
     if ((e as Error).name === "AbortError") throw e;
-    throw new V2Error(0, "NETWORK_ERROR", "Can't reach the Flowlet API. Is the backend running?");
+    throw new V2Error(
+      0,
+      "NETWORK_ERROR",
+      "Can't reach the Flowlet API. Is the backend running?",
+    );
   }
   const text = await resp.text();
   let data: unknown = null;
@@ -109,15 +122,28 @@ export async function v2<T = unknown>(path: string, opts: Options = {}): Promise
   }
   if (resp.status === 401) {
     // The access token lasts minutes; renew it once and retry before giving up.
-    if (!opts.retried && (await renewSession())) return v2<T>(path, { ...opts, retried: true });
+    if (!opts.retried && (await renewSession()))
+      return v2<T>(path, { ...opts, retried: true });
     endSession();
   }
   if (!resp.ok) {
-    const err = (data as { error?: { code?: string; message?: string; details?: Record<string, unknown>; request_id?: string } })?.error;
+    const err = (
+      data as {
+        error?: {
+          code?: string;
+          message?: string;
+          details?: Record<string, unknown>;
+          request_id?: string;
+        };
+      }
+    )?.error;
     throw new V2Error(
       resp.status,
       err?.code ?? `HTTP_${resp.status}`,
-      err?.message ?? (resp.status === 401 ? "Your session has expired. Sign in again." : `Request failed (${resp.status})`),
+      err?.message ??
+        (resp.status === 401
+          ? "Your session has expired. Sign in again."
+          : `Request failed (${resp.status})`),
       err?.details,
       err?.request_id ?? resp.headers.get("X-Request-Id") ?? undefined,
     );
@@ -125,8 +151,14 @@ export async function v2<T = unknown>(path: string, opts: Options = {}): Promise
   return data as T;
 }
 
-export const post = <T = unknown>(path: string, body: unknown = {}, idempotencyKey?: string) =>
-  v2<T>(path, { method: "POST", body, idempotencyKey });
-export const patch = <T = unknown>(path: string, body: unknown = {}) => v2<T>(path, { method: "PATCH", body });
-export const put = <T = unknown>(path: string, body: unknown = {}) => v2<T>(path, { method: "PUT", body });
-export const del = <T = unknown>(path: string) => v2<T>(path, { method: "DELETE" });
+export const post = <T = unknown>(
+  path: string,
+  body: unknown = {},
+  idempotencyKey?: string,
+) => v2<T>(path, { method: "POST", body, idempotencyKey });
+export const patch = <T = unknown>(path: string, body: unknown = {}) =>
+  v2<T>(path, { method: "PATCH", body });
+export const put = <T = unknown>(path: string, body: unknown = {}) =>
+  v2<T>(path, { method: "PUT", body });
+export const del = <T = unknown>(path: string) =>
+  v2<T>(path, { method: "DELETE" });
