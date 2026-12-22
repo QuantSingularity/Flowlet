@@ -159,6 +159,10 @@ if [ -f "${TEST_RESULTS_DIR}/coverage/coverage_summary.txt" ]; then
     cat "${TEST_RESULTS_DIR}/coverage/coverage_summary.txt" | tail -n 5
 fi
 
+if [ "${PERFORMANCE_TEST_STATUS}" -ne 0 ]; then
+    echo -e "${YELLOW}Performance tests failed (non-critical).${NC}"
+fi
+
 # Final Exit Status: Only exit 0 if all critical tests passed
 if [ "${UNIT_TEST_STATUS}" -eq 0 ] && [ "${INTEGRATION_TEST_STATUS}" -eq 0 ]; then
     echo -e "${GREEN}All critical tests passed! Ready for deployment.${NC}"

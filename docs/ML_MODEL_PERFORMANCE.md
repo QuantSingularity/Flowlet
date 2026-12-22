@@ -64,7 +64,7 @@ Actual Legit         204 (FP)      232,259 (TN)
 | 0.75      | 98.8%     | 91.2%     | 94.8%                      |
 | 0.90      | 99.4%     | 79.3%     | 88.2%                      |
 
-**Average Precision (AP) = 0.979**
+Average Precision (AP): **0.979**
 
 ---
 
@@ -77,20 +77,20 @@ Actual Legit         204 (FP)      232,259 (TN)
 - **Key hyperparameters:** `n_estimators=500`, `max_depth=7`, `learning_rate=0.05`,
   `scale_pos_weight=31` (fraud:legit ratio)
 
-**Top 10 Feature Importances (SHAP values)**
+#### Top 10 Feature Importances (SHAP values)
 
-| Rank | Feature                 | Mean  | SHAP |     |
-| ---- | ----------------------- | ----- | ---- | --- |
-| 1    | `velocity_24h`          | 0.182 |
-| 2    | `amount_zscore`         | 0.171 |
-| 3    | `amount`                | 0.148 |
-| 4    | `new_device`            | 0.112 |
-| 5    | `high_risk_merchant`    | 0.094 |
-| 6    | `unusual_time`          | 0.079 |
-| 7    | `new_location`          | 0.071 |
-| 8    | `user_age_days`         | 0.063 |
-| 9    | `velocity_1h`           | 0.051 |
-| 10   | `transaction_count_30d` | 0.029 |
+| Rank | Feature                 | Mean \|SHAP\| |
+| ---- | ----------------------- | ------------- |
+| 1    | `velocity_24h`          | 0.182         |
+| 2    | `amount_zscore`         | 0.171         |
+| 3    | `amount`                | 0.148         |
+| 4    | `new_device`            | 0.112         |
+| 5    | `high_risk_merchant`    | 0.094         |
+| 6    | `unusual_time`          | 0.079         |
+| 7    | `new_location`          | 0.071         |
+| 8    | `user_age_days`         | 0.063         |
+| 9    | `velocity_1h`           | 0.051         |
+| 10   | `transaction_count_30d` | 0.029         |
 
 ### 2.2 LightGBM
 

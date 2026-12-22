@@ -12,7 +12,7 @@ export const useAuth = () => {
 
   useEffect(() => {
     const initAuth = async () => {
-      if (authService.isAuthenticated() && !isAuthenticated) {
+      if (authService.hasSession() && !isAuthenticated) {
         try {
           await dispatch(validateToken()).unwrap();
         } catch {

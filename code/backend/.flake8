@@ -1,0 +1,7 @@
+[flake8]
+max-line-length = 130
+extend-exclude = .venv,build,dist
+per-file-ignores =
+    # create_app sets sys.path before importing project modules
+    app.py: E402
+    migrations/versions/*: E501,E122,E128,E124

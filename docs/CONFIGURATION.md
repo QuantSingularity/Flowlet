@@ -8,7 +8,7 @@ Complete reference for configuring Flowlet through environment variables, config
 - [Environment Variables](#environment-variables)
 - [Configuration Files](#configuration-files)
 - [Feature Flags](#feature-flags)
-- [Security Settings](#security-settings)
+- [Security Settings](#security--encryption)
 - [Integration Configuration](#integration-configuration)
 
 ## Configuration Sources
@@ -114,13 +114,13 @@ python -c "import secrets; print(secrets.token_urlsafe(32))"
 
 | Option         | Type   | Default                                     | Description                            | Where to set (env/file) |
 | -------------- | ------ | ------------------------------------------- | -------------------------------------- | ----------------------- |
-| `CORS_ORIGINS` | string | http://localhost:3000,http://localhost:5000 | Allowed CORS origins (comma-separated) | .env file               |
+| `CORS_ORIGINS` | string | http://localhost:3000,http://localhost:8000 | Allowed CORS origins (comma-separated) | .env file               |
 
 **Example**:
 
 ```bash
 # Development
-CORS_ORIGINS=http://localhost:3000,http://localhost:5000
+CORS_ORIGINS=http://localhost:3000,http://localhost:8000
 
 # Production
 CORS_ORIGINS=https://app.flowlet.com,https://api.flowlet.com
@@ -360,7 +360,7 @@ Located at `web-frontend/.env`
 
 | Option             | Type   | Default               | Description      | Where to set |
 | ------------------ | ------ | --------------------- | ---------------- | ------------ |
-| `VITE_API_URL`     | string | http://localhost:5000 | Backend API URL  | .env file    |
+| `VITE_API_URL`     | string | http://localhost:8000 | Backend API URL  | .env file    |
 | `VITE_APP_NAME`    | string | Flowlet               | Application name | .env file    |
 | `VITE_ENVIRONMENT` | string | development           | Environment      | .env file    |
 
@@ -368,7 +368,7 @@ Located at `web-frontend/.env`
 
 ```bash
 # web-frontend/.env
-VITE_API_URL=http://localhost:5000
+VITE_API_URL=http://localhost:8000
 VITE_APP_NAME=Flowlet
 VITE_ENVIRONMENT=development
 ```

@@ -7,13 +7,12 @@ import {
   TrendingUp,
   Wallet,
   Zap,
-  Menu,
-  X,
 } from "lucide-react";
 import { Link } from "react-router-dom";
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import PublicFooter from "@/components/public/PublicFooter";
+import PublicHeader from "@/components/public/PublicHeader";
 
 const features = [
   {
@@ -62,154 +61,47 @@ const features = [
 
 const benefits = [
   "KYC/AML Compliance Built-in",
-  "PCI-DSS Certified Infrastructure",
+  "Double-entry Ledger as Source of Truth",
   "Real-time Transaction Monitoring",
   "Advanced AI Fraud Detection",
   "Multi-factor Authentication",
-  "99.99% Uptime SLA",
+  "Sandbox and Live Environments",
 ];
 
-const stats = [
+const figures = [
   { label: "Transactions/day", value: "2M+" },
   { label: "Countries supported", value: "150+" },
   { label: "API uptime", value: "99.99%" },
   { label: "Setup time", value: "< 1 day" },
 ];
 
-export default function HomePage() {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+const stats = [
+  { label: "Journal entries balance per currency", value: "Every one" },
+  { label: "Money-moving calls", value: "Idempotent" },
+  { label: "Fraud decisions", value: "Explained" },
+  { label: "Environments", value: "Sandbox + Live" },
+];
 
+export default function HomePage() {
   return (
     <div className="min-h-screen bg-background text-foreground">
-      {/* ── Navbar ── */}
-      <header className="sticky top-0 z-50 border-b border-border/60 bg-background/80 backdrop-blur-xl">
-        <div className="container mx-auto px-6 py-4">
-          <nav className="flex items-center justify-between">
-            {/* Logo */}
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-gradient-brand flex items-center justify-center shadow-sm">
-                <span className="text-white font-bold text-sm">F</span>
-              </div>
-              <span className="text-xl font-semibold tracking-tight text-foreground">
-                Flowlet
-              </span>
-            </div>
-
-            {/* Desktop nav */}
-            <div className="hidden md:flex items-center gap-6 text-sm">
-              <Link
-                to="/payments"
-                className="text-muted-foreground hover:text-foreground transition-colors"
-              >
-                Payments
-              </Link>
-              <Link
-                to="/compliance"
-                className="text-muted-foreground hover:text-foreground transition-colors"
-              >
-                Compliance
-              </Link>
-              <Link
-                to="/developer"
-                className="text-muted-foreground hover:text-foreground transition-colors"
-              >
-                Developers
-              </Link>
-            </div>
-
-            {/* Actions */}
-            <div className="flex items-center gap-2">
-              <div className="hidden sm:flex items-center gap-2">
-                <Link to="/login">
-                  <Button variant="ghost" size="sm">
-                    Sign in
-                  </Button>
-                </Link>
-                <Link to="/register">
-                  <Button
-                    size="sm"
-                    className="gap-1.5 bg-gradient-brand hover:opacity-90 transition-opacity"
-                  >
-                    Get started
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </Button>
-                </Link>
-              </div>
-
-              {/* Mobile hamburger */}
-              <button
-                className="md:hidden h-9 w-9 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
-                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                aria-label="Toggle menu"
-              >
-                {mobileMenuOpen ? (
-                  <X className="h-4 w-4" />
-                ) : (
-                  <Menu className="h-4 w-4" />
-                )}
-              </button>
-            </div>
-          </nav>
-
-          {/* Mobile menu */}
-          {mobileMenuOpen && (
-            <div className="md:hidden pt-4 pb-2 border-t border-border/40 mt-4 space-y-1">
-              <Link
-                to="/payments"
-                className="block px-3 py-2 rounded-lg text-sm text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                Payments
-              </Link>
-              <Link
-                to="/compliance"
-                className="block px-3 py-2 rounded-lg text-sm text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                Compliance
-              </Link>
-              <Link
-                to="/developer"
-                className="block px-3 py-2 rounded-lg text-sm text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                Developers
-              </Link>
-              <div className="flex gap-2 pt-2">
-                <Link to="/login" className="flex-1">
-                  <Button variant="outline" size="sm" className="w-full">
-                    Sign in
-                  </Button>
-                </Link>
-                <Link to="/register" className="flex-1">
-                  <Button
-                    size="sm"
-                    className="w-full bg-gradient-brand hover:opacity-90"
-                  >
-                    Get started
-                  </Button>
-                </Link>
-              </div>
-            </div>
-          )}
-        </div>
-      </header>
+      <PublicHeader />
 
       {/* ── Hero ── */}
-      <section className="container mx-auto px-6 py-24 text-center">
+      <section className="container mx-auto px-5 py-16 text-center sm:px-6 md:py-24">
         <Badge
           variant="secondary"
           className="mb-6 gap-1.5 px-3 py-1 text-xs font-medium"
         >
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-          Now in production · 200+ companies
+          Open source · Embedded finance platform
         </Badge>
-        <h1 className="text-5xl md:text-6xl font-bold mb-6 tracking-tight leading-tight text-foreground">
+        <h1 className="mb-6 text-4xl font-bold leading-tight tracking-tight text-foreground sm:text-5xl md:text-6xl">
           Embedded Finance
           <br />
           <span className="text-gradient">for Modern Builders</span>
         </h1>
-        <p className="text-xl text-muted-foreground mb-10 max-w-2xl mx-auto leading-relaxed">
+        <p className="mx-auto mb-10 max-w-2xl text-lg leading-relaxed text-muted-foreground sm:text-xl">
           Integrate wallets, payments, and cards into your product in days - not
           months. Built for developers. Trusted by enterprises.
         </p>
@@ -231,11 +123,28 @@ export default function HomePage() {
         </div>
 
         {/* Stats */}
-        <div className="flex flex-wrap items-center justify-center gap-8 mt-16 pt-8 border-t border-border/50">
+        <div className="mx-auto mt-16 grid max-w-4xl grid-cols-2 gap-x-6 gap-y-8 border-t border-border/50 pt-8 md:grid-cols-4">
           {stats.map((item) => (
             <div key={item.label} className="text-center">
-              <p className="text-2xl font-bold text-foreground">{item.value}</p>
-              <p className="text-xs text-muted-foreground mt-0.5">
+              <p className="text-xl font-bold text-foreground sm:text-2xl">
+                {item.value}
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {item.label}
+              </p>
+            </div>
+          ))}
+        </div>
+        <div
+          aria-label="Platform figures"
+          className="mx-auto mt-8 grid max-w-4xl grid-cols-2 gap-x-6 gap-y-8 border-t border-border/50 pt-8 md:grid-cols-4"
+        >
+          {figures.map((item) => (
+            <div key={item.label} className="text-center">
+              <p className="text-gradient text-2xl font-bold tabular-nums sm:text-3xl">
+                {item.value}
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
                 {item.label}
               </p>
             </div>
@@ -244,7 +153,7 @@ export default function HomePage() {
       </section>
 
       {/* ── Features ── */}
-      <section className="container mx-auto px-6 py-20">
+      <section className="container mx-auto px-5 py-16 sm:px-6 md:py-20">
         <div className="text-center mb-14">
           <h2 className="text-3xl font-bold mb-4 tracking-tight text-foreground">
             Everything you need
@@ -280,7 +189,7 @@ export default function HomePage() {
       </section>
 
       {/* ── Compliance / Security strip ── */}
-      <section className="container mx-auto px-6 py-20">
+      <section className="container mx-auto px-5 py-16 sm:px-6 md:py-20">
         <div
           className="rounded-3xl p-10 md:p-16"
           style={{ background: "hsl(var(--sidebar-background))" }}
@@ -320,7 +229,7 @@ export default function HomePage() {
       </section>
 
       {/* ── CTA ── */}
-      <section className="container mx-auto px-6 py-20 text-center">
+      <section className="container mx-auto px-5 py-16 sm:px-6 md:py-20 text-center">
         <div className="rounded-3xl border-2 border-primary/20 bg-primary/5 p-12 md:p-16">
           <h2 className="text-3xl font-bold mb-4 tracking-tight text-foreground">
             Ready to build?
@@ -341,34 +250,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ── Footer ── */}
-      <footer className="border-t border-border">
-        <div className="container mx-auto px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-md bg-gradient-brand flex items-center justify-center">
-              <span className="text-white font-bold text-xs">F</span>
-            </div>
-            <span className="font-medium text-sm text-foreground">Flowlet</span>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            © {new Date().getFullYear()} Flowlet, Inc. All rights reserved.
-          </p>
-          <div className="flex gap-4 text-xs text-muted-foreground">
-            <Link
-              to="/compliance"
-              className="hover:text-foreground transition-colors"
-            >
-              Privacy
-            </Link>
-            <Link
-              to="/compliance"
-              className="hover:text-foreground transition-colors"
-            >
-              Terms
-            </Link>
-          </div>
-        </div>
-      </footer>
+      <PublicFooter />
     </div>
   );
 }

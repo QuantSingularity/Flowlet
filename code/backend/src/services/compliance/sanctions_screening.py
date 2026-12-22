@@ -136,6 +136,8 @@ class SanctionsScreeningService:
                 "lists_checked": [lst.value for lst in lists_to_check],
                 "timestamp": record.timestamp,
                 "risk_score": risk_score,
+                "simulated": True,
+                "provider": "simulated_mock_list",
             }
         else:
             # Real screening would connect to actual API services
@@ -220,6 +222,8 @@ class SanctionsScreeningService:
                 "lists_checked": [lst.value for lst in lists_to_check],
                 "timestamp": record.timestamp,
                 "risk_score": risk_score,
+                "simulated": True,
+                "provider": "simulated_mock_list",
             }
         else:
             raise NotImplementedError(

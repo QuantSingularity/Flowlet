@@ -1,4 +1,5 @@
 import logging
+import re
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from enum import Enum
@@ -8,6 +9,9 @@ from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 
 from .data_models import CustomerAnalytics, TransactionAnalytics
+
+
+_IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,62}")
 
 
 class DataSourceType(Enum):
@@ -428,39 +432,47 @@ class DataWarehouse:
 
     async def _validate_rule(self, rule: DataQualityRule) -> bool:
         """Validate a specific data quality rule."""
+        # Table and column names can't be bound as parameters: accept plain identifiers only.
+        for ident in (rule.table_name, rule.column_name):
+            if not _IDENTIFIER.fullmatch(str(ident or "")):
+                raise ValueError(
+                    f"Invalid SQL identifier in data quality rule: {ident!r}"
+                )
         if rule.rule_type == "not_null":
+            # Identifiers are validated above; values are bound parameters.
             query = text(
-                f"\n                SELECT COUNT(*) as null_count\n                FROM {rule.table_name}\n                WHERE {rule.column_name} IS NULL\n            "
+                f"\n                SELECT COUNT(*) as null_count\n                FROM {rule.table_name}\n                WHERE {rule.column_name} IS NULL\n            "  # nosec B608
             )
             result = self.db.execute(query).fetchone()
             return result.null_count == 0
         elif rule.rule_type == "unique":
+            # Identifiers are validated above; values are bound parameters.
             query = text(
-                f"\n                SELECT COUNT(*) as total_count,\n                       COUNT(DISTINCT {rule.column_name}) as unique_count\n                FROM {rule.table_name}\n                WHERE {rule.column_name} IS NOT NULL\n            "
+                f"\n                SELECT COUNT(*) as total_count,\n                       COUNT(DISTINCT {rule.column_name}) as unique_count\n                FROM {rule.table_name}\n                WHERE {rule.column_name} IS NOT NULL\n            "  # nosec B608
             )
             result = self.db.execute(query).fetchone()
             return result.total_count == result.unique_count
         elif rule.rule_type == "range":
-            conditions = []
+            conditions, bounds = [], {}
             if "min_value" in rule.parameters:
-                conditions.append(
-                    f"{rule.column_name} >= {rule.parameters['min_value']}"
-                )
+                conditions.append(f"{rule.column_name} >= :min_value")
+                bounds["min_value"] = rule.parameters["min_value"]
             if "max_value" in rule.parameters:
-                conditions.append(
-                    f"{rule.column_name} <= {rule.parameters['max_value']}"
-                )
+                conditions.append(f"{rule.column_name} <= :max_value")
+                bounds["max_value"] = rule.parameters["max_value"]
             if conditions:
                 where_clause = " AND ".join(conditions)
+                # Identifiers are validated above; values are bound parameters.
                 query = text(
-                    f"\n                    SELECT COUNT(*) as invalid_count\n                    FROM {rule.table_name}\n                    WHERE {rule.column_name} IS NOT NULL\n                    AND NOT ({where_clause})\n                "
+                    f"\n                    SELECT COUNT(*) as invalid_count\n                    FROM {rule.table_name}\n                    WHERE {rule.column_name} IS NOT NULL\n                    AND NOT ({where_clause})\n                "  # nosec B608
                 )
-                result = self.db.execute(query).fetchone()
+                result = self.db.execute(query, bounds).fetchone()
                 return result.invalid_count == 0
         elif rule.rule_type == "pattern":
             pattern = rule.parameters.get("pattern", "")
+            # Identifiers are validated above; values are bound parameters.
             query = text(
-                f"\n                SELECT COUNT(*) as invalid_count\n                FROM {rule.table_name}\n                WHERE {rule.column_name} IS NOT NULL\n                AND {rule.column_name} !~ :pattern\n            "
+                f"\n                SELECT COUNT(*) as invalid_count\n                FROM {rule.table_name}\n                WHERE {rule.column_name} IS NOT NULL\n                AND {rule.column_name} !~ :pattern\n            "  # nosec B608
             )
             result = self.db.execute(query, {"pattern": pattern}).fetchone()
             return result.invalid_count == 0

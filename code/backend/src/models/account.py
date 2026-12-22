@@ -1,4 +1,4 @@
-import random
+import secrets
 import uuid
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -129,7 +129,7 @@ class Account(Base):
 
     @staticmethod
     def generate_account_number() -> str:
-        return "".join([str(random.randint(0, 9)) for _ in range(16)])
+        return "".join(str(secrets.randbelow(10)) for _ in range(16))
 
     @property
     def available_balance_cents_prop(self) -> Decimal:

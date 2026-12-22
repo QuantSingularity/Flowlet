@@ -1,26 +1,19 @@
 // ============================================================================
 // authService - integrates with Flowlet Flask backend
-// Falls back to demo mode when backend is unreachable
 // ============================================================================
 import { apiClient, TokenManager } from "./client";
+import { renewSession } from "./session";
 import type { LoginCredentials, RegisterData, User } from "@/types";
+import { selection } from "@/console/api";
 
-const DEMO_USER: User = {
-  id: "demo-user-001",
-  email: "demo@flowlet.com",
-  firstName: "Demo",
-  lastName: "User",
-  fullName: "Demo User",
-  role: "customer",
-  permissions: [],
-  isEmailVerified: true,
-  isPhoneVerified: false,
-  kycStatus: "completed",
-  mfaEnabled: false,
-  status: "active",
-  createdAt: new Date().toISOString(),
-  updatedAt: new Date().toISOString(),
-};
+/** A published development login, listed by the backend only when demo accounts are enabled. */
+export interface DemoAccount {
+  key: string;
+  label: string;
+  email: string;
+  password: string;
+  description: string;
+}
 
 interface AuthResponse {
   user: User;
@@ -64,17 +57,6 @@ function mapBackendUser(data: Record<string, unknown>): User {
 
 class AuthService {
   async login(credentials: LoginCredentials): Promise<AuthResponse> {
-    // Demo mode
-    if (
-      credentials.email === "demo@flowlet.com" &&
-      credentials.password === "demo123"
-    ) {
-      const token = "demo.token." + Date.now();
-      TokenManager.setTokens(token);
-      this._storeUser(DEMO_USER);
-      return { user: DEMO_USER, access_token: token };
-    }
-
     try {
       const data = await apiClient.post<Record<string, unknown>>(
         "/auth/login",
@@ -86,6 +68,8 @@ class AuthService {
         ? String(data.refresh_token)
         : undefined;
       TokenManager.setTokens(access, refresh);
+      // A workspace remembered from another user would not belong to this one.
+      selection.setOrg(null);
       // The login endpoint returns only tokens, not the user. Fetch the
       // authenticated user separately now that the token is set.
       let user: User;
@@ -133,6 +117,20 @@ class AuthService {
     } finally {
       TokenManager.clearTokens();
       this._clearUser();
+      selection.setOrg(null);
+    }
+  }
+
+  /** Demo logins offered on the sign-in page; empty when the backend has none (always in production). */
+  async getDemoAccounts(): Promise<DemoAccount[]> {
+    try {
+      const data = await apiClient.get<{ accounts?: DemoAccount[] }>(
+        "/auth/demo-accounts",
+        { skipAuth: true },
+      );
+      return Array.isArray(data.accounts) ? data.accounts : [];
+    } catch {
+      return [];
     }
   }
 
@@ -147,17 +145,9 @@ class AuthService {
   }
 
   async refreshToken(): Promise<string> {
-    const refresh = TokenManager.getRefreshToken();
-    if (!refresh) throw new Error("No refresh token");
-
-    const data = await apiClient.post<Record<string, unknown>>(
-      "/auth/refresh",
-      { refresh_token: refresh },
-      { skipAuth: true },
-    );
-    const newAccess = String(data.access_token ?? data.token ?? "");
-    TokenManager.setTokens(newAccess);
-    return newAccess;
+    if (!(await renewSession()))
+      throw new Error("Session could not be renewed");
+    return TokenManager.getAccessToken() ?? "";
   }
 
   async requestPasswordReset(email: string): Promise<void> {
@@ -179,10 +169,14 @@ class AuthService {
     );
   }
 
+  /** A session exists that is valid now or can be renewed. */
+  hasSession(): boolean {
+    return this.isAuthenticated() || Boolean(TokenManager.getRefreshToken());
+  }
+
   isAuthenticated(): boolean {
     const token = TokenManager.getAccessToken();
     if (!token) return false;
-    if (token.startsWith("demo.")) return true;
     return !TokenManager.isTokenExpired(token);
   }
 

@@ -7,9 +7,10 @@ import {
   Zap,
   TrendingUp,
 } from "lucide-react";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { safeNext } from "@/lib/api/session";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -19,6 +20,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAppDispatch } from "@/hooks/redux";
 import { loginUser } from "@/store/authSlice";
+import { authService, type DemoAccount } from "@/lib/api/authService";
+import BrandLogo from "@/components/brand/BrandLogo";
 
 const loginSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
@@ -44,8 +47,12 @@ const features = [
 const LoginScreen: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [demoAccounts, setDemoAccounts] = useState<DemoAccount[]>([]);
+  const [demoBusy, setDemoBusy] = useState<string | null>(null);
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const next = safeNext(params.get("next"));
 
   const {
     register,
@@ -56,18 +63,43 @@ const LoginScreen: React.FC = () => {
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      email: "demo@flowlet.com",
-      password: "demo123",
+      email: "",
+      password: "",
       rememberMe: false,
     },
   });
+
+  useEffect(() => {
+    let alive = true;
+    authService.getDemoAccounts().then((a) => alive && setDemoAccounts(a));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const signInAsDemo = async (account: DemoAccount) => {
+    setDemoBusy(account.key);
+    try {
+      await dispatch(
+        loginUser({ email: account.email, password: account.password }),
+      ).unwrap();
+      toast.success(`Signed in as ${account.label.toLowerCase()}`);
+      navigate(next);
+    } catch (error: unknown) {
+      setError("root", {
+        message: typeof error === "string" ? error : "Demo sign-in failed",
+      });
+    } finally {
+      setDemoBusy(null);
+    }
+  };
 
   const onSubmit = async (data: LoginFormData) => {
     setIsLoading(true);
     try {
       await dispatch(loginUser(data)).unwrap();
       toast.success("Welcome back!");
-      navigate("/dashboard");
+      navigate(next);
     } catch (error: unknown) {
       setError("root", {
         message: typeof error === "string" ? error : "Login failed",
@@ -102,13 +134,8 @@ const LoginScreen: React.FC = () => {
         />
 
         {/* Logo */}
-        <div className="relative flex items-center gap-3 z-10">
-          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-brand shadow-lg">
-            <span className="text-lg font-extrabold text-white">F</span>
-          </div>
-          <span className="text-xl font-semibold text-white tracking-tight">
-            Flowlet
-          </span>
+        <div className="relative z-10">
+          <BrandLogo size="lg" tone="light" />
         </div>
 
         {/* Hero text */}
@@ -150,9 +177,9 @@ const LoginScreen: React.FC = () => {
           {/* Social proof */}
           <div className="flex items-center gap-6">
             {[
-              ["50K+", "Developers"],
-              ["$2B+", "Processed"],
-              ["99.99%", "Uptime"],
+              ["Double-entry", "Ledger"],
+              ["Idempotent", "Payments API"],
+              ["Explained", "Fraud decisions"],
             ].map(([val, label]) => (
               <div key={label}>
                 <p className="text-2xl font-bold text-white tabular-nums">
@@ -169,13 +196,8 @@ const LoginScreen: React.FC = () => {
       <div className="flex flex-1 items-center justify-center px-6 py-12 lg:px-12">
         <div className="w-full max-w-[400px] animate-fade-in-up">
           {/* Mobile logo */}
-          <div className="mb-8 flex items-center gap-2.5 lg:hidden">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-brand shadow-md">
-              <span className="text-sm font-extrabold text-white">F</span>
-            </div>
-            <span className="text-lg font-semibold tracking-tight">
-              Flowlet
-            </span>
+          <div className="mb-8 lg:hidden">
+            <BrandLogo />
           </div>
 
           <div className="mb-8">
@@ -294,6 +316,52 @@ const LoginScreen: React.FC = () => {
             </Button>
           </form>
 
+          {demoAccounts.length > 0 && (
+            <section
+              aria-labelledby="demo-heading"
+              className="mt-6 rounded-xl border border-dashed border-primary/40 bg-primary/5 p-4"
+            >
+              <div className="mb-3 flex items-baseline justify-between gap-2">
+                <h3 id="demo-heading" className="text-sm font-semibold">
+                  Explore the demo
+                </h3>
+                <span className="text-[11px] text-muted-foreground">
+                  Sandbox data · development only
+                </span>
+              </div>
+              <div className="space-y-2">
+                {demoAccounts.map((a) => (
+                  <button
+                    key={a.key}
+                    type="button"
+                    onClick={() => signInAsDemo(a)}
+                    disabled={demoBusy !== null || isLoading}
+                    className="flex w-full items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2.5 text-left transition-colors hover:border-primary/60 hover:bg-primary/5 disabled:opacity-60"
+                  >
+                    <span className="min-w-0">
+                      <span className="block text-sm font-medium">
+                        Sign in as {a.label.toLowerCase()}
+                      </span>
+                      <span className="block text-xs text-muted-foreground">
+                        {a.description}
+                      </span>
+                      <span className="mt-1 block break-all font-mono text-[11px] text-muted-foreground">
+                        {a.email} · {a.password}
+                      </span>
+                    </span>
+                    {demoBusy === a.key ? (
+                      <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+                    ) : (
+                      <span className="shrink-0 text-xs font-medium text-primary">
+                        Sign in →
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
           <p className="mt-6 text-center text-sm text-muted-foreground">
             Don't have an account?{" "}
             <Link
@@ -303,18 +371,6 @@ const LoginScreen: React.FC = () => {
               Create account
             </Link>
           </p>
-
-          {/* Demo hint */}
-          <div className="mt-6 rounded-xl border border-border/60 bg-secondary/40 px-4 py-3 text-center">
-            <p className="text-xs text-muted-foreground">
-              <span className="font-medium text-foreground">
-                Demo credentials
-              </span>
-              {" · "}
-              <span>demo@flowlet.com</span>
-              {" / demo123"}
-            </p>
-          </div>
         </div>
       </div>
     </div>

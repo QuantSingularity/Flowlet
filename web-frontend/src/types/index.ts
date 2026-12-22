@@ -156,7 +156,7 @@ export interface Transaction extends BaseEntity {
   fee?: Money;
   exchangeRate?: number;
   location?: TransactionLocation;
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
   processedAt?: string;
   settledAt?: string;
 }
@@ -290,7 +290,7 @@ export interface AuditLog extends BaseEntity {
   action: string;
   resource: string;
   resourceId: string;
-  changes?: Record<string, { from: any; to: any }>;
+  changes?: Record<string, { from: unknown; to: unknown }>;
   ipAddress: string;
   userAgent: string;
   timestamp: string;
@@ -300,7 +300,7 @@ export interface ComplianceCheck extends BaseEntity {
   userId: string;
   checkType: ComplianceCheckType;
   status: ComplianceStatus;
-  result: Record<string, any>;
+  result: Record<string, unknown>;
   riskScore: number;
   flags: string[];
   reviewedBy?: string;
@@ -404,7 +404,7 @@ export interface AppSettings {
 // API Response Types
 // ============================================================================
 
-export interface ApiResponse<T = any> {
+export interface ApiResponse<T = unknown> {
   success: boolean;
   data?: T;
   message?: string;
@@ -424,7 +424,7 @@ export interface PaginatedApiResponse<T> extends ApiResponse<T[]> {
 export interface ApiError {
   code: string;
   message: string;
-  details?: Record<string, any>;
+  details?: Record<string, unknown>;
   field?: string;
 }
 
@@ -451,12 +451,12 @@ export interface FormField {
     min?: number;
     max?: number;
     pattern?: string;
-    custom?: (value: any) => string | undefined;
+    custom?: (value: unknown) => string | undefined;
   };
 }
 
 export interface FormState {
-  values: Record<string, any>;
+  values: Record<string, unknown>;
   errors: Record<string, string>;
   touched: Record<string, boolean>;
   isSubmitting: boolean;
@@ -485,7 +485,7 @@ export type NonEmptyArray<T> = [T, ...T[]];
 
 export interface AppEvent {
   type: string;
-  payload?: any;
+  payload?: unknown;
   timestamp: string;
 }
 

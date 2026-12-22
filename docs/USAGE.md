@@ -113,7 +113,7 @@ with app.app_context():
 ```python
 import requests
 
-base_url = "http://localhost:5000/api/v1"
+base_url = "http://localhost:8000/api/v1"
 
 # Register new user
 response = requests.post(f"{base_url}/auth/register", json={
@@ -269,7 +269,7 @@ print(f"KYC Status: {kyc_status['status']}")
 
 ```bash
 # Register user
-curl -X POST http://localhost:5000/api/v1/auth/register \
+curl -X POST http://localhost:8000/api/v1/auth/register \
   -H "Content-Type: application/json" \
   -d '{
     "email": "user@example.com",
@@ -279,7 +279,7 @@ curl -X POST http://localhost:5000/api/v1/auth/register \
   }'
 
 # Login
-curl -X POST http://localhost:5000/api/v1/auth/login \
+curl -X POST http://localhost:8000/api/v1/auth/login \
   -H "Content-Type: application/json" \
   -d '{
     "email": "user@example.com",
@@ -287,7 +287,7 @@ curl -X POST http://localhost:5000/api/v1/auth/login \
   }'
 
 # Create wallet (with authentication)
-curl -X POST http://localhost:5000/api/v1/accounts/wallets \
+curl -X POST http://localhost:8000/api/v1/accounts/wallets \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer YOUR_JWT_TOKEN" \
   -d '{
@@ -305,7 +305,7 @@ Complete user onboarding with wallet creation and KYC:
 ```python
 import requests
 
-base_url = "http://localhost:5000/api/v1"
+base_url = "http://localhost:8000/api/v1"
 
 # Step 1: Register user
 user_data = {

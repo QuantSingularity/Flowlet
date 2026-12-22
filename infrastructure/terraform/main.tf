@@ -139,8 +139,8 @@ module "database" {
   db_password = random_password.db_password.result # Use the generated password
 
   backup_retention_period = var.backup_retention_period
-  backup_window          = var.backup_window
-  maintenance_window     = var.maintenance_window
+  backup_window           = var.backup_window
+  maintenance_window      = var.maintenance_window
 
   enable_encryption = var.enable_encryption
   multi_az          = var.multi_az

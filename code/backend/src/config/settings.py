@@ -24,6 +24,8 @@ def _get_engine_options():
 class Config:
     """Base configuration class with security-focused defaults"""
 
+    DEMO_ACCOUNTS_ENABLED = False
+
     _SECRET_KEY_DEFAULT = "dev-secret-key-change-in-production"  # noqa: S105
     SECRET_KEY = os.environ.get("SECRET_KEY") or _SECRET_KEY_DEFAULT
     BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -121,6 +123,10 @@ class DevelopmentConfig(Config):
     """Development configuration"""
 
     DEBUG = True
+    # Published demo logins (see src/domain/demo.py); `flask seed-demo` creates them.
+    DEMO_ACCOUNTS_ENABLED = (
+        os.environ.get("FLOWLET_DEMO_ACCOUNTS", "true").lower() == "true"
+    )
     SQLALCHEMY_ECHO = False
     SESSION_COOKIE_SECURE = False
     SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True}
@@ -154,6 +160,7 @@ class TestingConfig(Config):
     WTF_CSRF_ENABLED = False
     SESSION_COOKIE_SECURE = False
     RATELIMIT_ENABLED = False
+    DEMO_ACCOUNTS_ENABLED = False
 
     @staticmethod
     def validate_config() -> None:
@@ -163,6 +170,10 @@ class TestingConfig(Config):
 
 class ProductionConfig(Config):
     """Production configuration with enhanced security"""
+
+    ENV_NAME = "production"
+    AUTO_CREATE_TABLES = False  # schema comes from Alembic migrations
+    DEMO_ACCOUNTS_ENABLED = False  # demo logins have published passwords
 
     DEBUG = False
     TESTING = False
@@ -186,6 +197,15 @@ class ProductionConfig(Config):
         if not secret or secret.startswith("dev-"):
             errors.append(
                 "SECRET_KEY must be set to a strong random value in production."
+            )
+        jwt_secret = os.environ.get("JWT_SECRET_KEY", "")
+        if len(jwt_secret) < 32 or jwt_secret.startswith(("dev-", "test-")):
+            errors.append(
+                "JWT_SECRET_KEY must be a random value of at least 32 characters in production."
+            )
+        if os.environ.get("FLOWLET_DEMO_ACCOUNTS", "").lower() == "true":
+            errors.append(
+                "FLOWLET_DEMO_ACCOUNTS must not be enabled in production: demo passwords are public."
             )
         if errors:
             raise ValueError(f"Configuration errors: {', '.join(errors)}")

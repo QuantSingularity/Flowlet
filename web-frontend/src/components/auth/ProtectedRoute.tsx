@@ -1,5 +1,5 @@
 import React from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 import LoadingScreen from "@/components/layout/LoadingScreen";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -13,11 +13,20 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   requiredRole,
 }) => {
   const { isAuthenticated, isLoading, user } = useAuth();
+  const { pathname, search } = useLocation();
 
   if (isLoading) return <LoadingScreen />;
-  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (!isAuthenticated) {
+    // Remember the page so sign-in can bring the user straight back to it.
+    return (
+      <Navigate
+        to={`/login?next=${encodeURIComponent(pathname + search)}`}
+        replace
+      />
+    );
+  }
   if (requiredRole && user?.role !== requiredRole)
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to="/app" replace />;
 
   return <>{children}</>;
 };

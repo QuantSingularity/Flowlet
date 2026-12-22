@@ -5,6 +5,7 @@ Command-line interface documentation for Flowlet development, deployment, and op
 ## Table of Contents
 
 - [Installation](#installation)
+- [Scripts](#scripts)
 - [Make Commands](#make-commands)
 - [Flask CLI](#flask-cli)
 - [Database Commands](#database-commands)
@@ -23,6 +24,17 @@ cd Flowlet
 # Make is available by default on Unix systems
 make help
 ```
+
+## Scripts
+
+Shell scripts in `scripts/`. Each one prints its usage with `--help`.
+
+| Script               | What it does                                                                      |
+| -------------------- | --------------------------------------------------------------------------------- |
+| `./scripts/setup.sh` | Installs dependencies and writes `dev-start.sh` (`--env development\|production`) |
+| `./scripts/start.sh` | Starts the backend and web frontend development servers                           |
+| `./scripts/stop.sh`  | Stops the development servers started by `start.sh`                               |
+| `./scripts/lint.sh`  | Runs the backend and frontend linters                                             |
 
 ## Make Commands
 
@@ -398,10 +410,10 @@ kubectl apply -f services/
 make health
 
 # Manual health check
-curl http://localhost:5000/health
+curl http://localhost:8000/health
 
 # Check specific services
-curl http://localhost:5000/api/v1/monitoring/health
+curl http://localhost:8000/api/v1/monitoring/health
 ```
 
 ## Environment Management
@@ -453,10 +465,10 @@ tail -f logs/error.log
 
 ```bash
 # Prometheus metrics
-curl http://localhost:5000/metrics
+curl http://localhost:8000/metrics
 
 # Application metrics
-curl http://localhost:5000/api/v1/monitoring/metrics
+curl http://localhost:8000/api/v1/monitoring/metrics
 ```
 
 ## Security Commands

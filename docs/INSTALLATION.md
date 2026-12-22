@@ -74,8 +74,8 @@ make docker-prod
 The application will be available at:
 
 - Frontend: http://localhost:3000
-- Backend API: http://localhost:5000
-- API Documentation: http://localhost:5000/api/v1/docs
+- Backend API: http://localhost:8000
+- API Documentation: http://localhost:8000/api/v1/docs
 
 ## Manual Installation
 
@@ -108,7 +108,7 @@ flask db upgrade
 python run_server.py
 ```
 
-Backend will run on http://localhost:5000
+Backend will run on http://localhost:8000
 
 ### Frontend Installation
 
@@ -244,7 +244,7 @@ echo "Frontend build successful"
 
 ```bash
 # Backend health check
-curl http://localhost:5000/health
+curl http://localhost:8000/health
 
 # Expected response:
 # {"status": "healthy", "timestamp": "2025-01-01T00:00:00Z"}

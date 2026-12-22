@@ -780,10 +780,10 @@ class WorkflowBuilder:
 
     def _evaluate_condition(self, condition: str, context: Dict[str, Any]) -> bool:
         """Evaluate connection condition (simplified implementation)."""
-        try:
-            for key, value in context.items():
-                condition = condition.replace(key, str(value))
-            return eval(condition)
+        from ..domain.workflows.expr import evaluate
+
+        try:  # safe AST evaluator over the context; never Python eval
+            return bool(evaluate(condition, dict(context)))
         except Exception:
             return False
 
