@@ -87,8 +87,11 @@ class PaymentService:
 
     def _provider(self, name: str) -> PaymentProvider:
         if name not in self.providers:
-            raise ValidationFailed(f"Unknown provider '{name}'")
-        return self.providers[name]
+            raise ValidationFailed(f"Unknown provider '{name}'", code="UNKNOWN_PROVIDER")
+        provider = self.providers[name]
+        if not getattr(provider, "available", True):
+            raise ValidationFailed(f"Provider '{name}' is not configured", code="PROVIDER_NOT_CONFIGURED")
+        return provider
 
     def _event(self, ctx, payment, kind, reason=None, data=None, from_status=None, to_status=None):
         seq = len(payment.events)
@@ -272,7 +275,11 @@ class PaymentService:
     def _call_provider(self, ctx, payment: Payment, operation: str) -> Payment:
         provider = self._provider(payment.provider)
         try:
-            result = getattr(provider, operation)(self.session, payment)
+            if operation == "refund":
+                original = self.get(ctx, payment.original_payment_id)
+                result = provider.refund(self.session, payment, original)
+            else:
+                result = getattr(provider, operation)(self.session, payment)
         except ProviderError as exc:
             # Unknown outcome: stays processing; reconciliation resolves it.
             self._event(ctx, payment, "provider_call", f"{operation} error: {exc}",
