@@ -37,7 +37,7 @@ usage() {
     echo -e "${BLUE}Usage: $0 [--env <development|production>] [--namespace <k8s-namespace>]${NC}"
     echo -e "  --env:       The environment to set up (default: development)"
     echo -e "  --namespace: The Kubernetes namespace for production setup (default: flowlet-dev)"
-    exit 1
+    exit "${1:-1}"
 }
 
 # Function to install Python dependencies
@@ -306,7 +306,7 @@ while [[ $# -gt 0 ]]; do
       shift
       ;;
     -h|--help)
-      usage
+      usage 0
       ;;
     *)
       echo -e "${RED}Unknown option: $1${NC}"

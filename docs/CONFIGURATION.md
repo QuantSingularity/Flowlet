@@ -8,7 +8,7 @@ Complete reference for configuring Flowlet through environment variables, config
 - [Environment Variables](#environment-variables)
 - [Configuration Files](#configuration-files)
 - [Feature Flags](#feature-flags)
-- [Security Settings](#security-settings)
+- [Security Settings](#security--encryption)
 - [Integration Configuration](#integration-configuration)
 
 ## Configuration Sources

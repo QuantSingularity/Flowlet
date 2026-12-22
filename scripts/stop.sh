@@ -6,6 +6,12 @@ set -euo pipefail
 # Flowlet Stop Script
 # This script stops the running development servers.
 
+if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+    echo "Usage: $0"
+    echo "Stops the Flowlet development servers started by ./scripts/start.sh."
+    exit 0
+fi
+
 # --- Configuration ---
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 

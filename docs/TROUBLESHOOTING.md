@@ -457,19 +457,25 @@ python -m cProfile -o profile.stats run_server.py
 
 **Solution**:
 
+Reduce the connection pool size in `backend/.env`:
+
 ```bash
-# Reduce connection pool size
-# In backend/.env
 DB_POOL_SIZE=10
 DB_MAX_OVERFLOW=20
+```
 
-# Enable garbage collection
-# Add to backend/app.py
+Enable garbage collection in `backend/app.py`:
+
+```python
 import gc
-gc.enable()
 
-# Limit worker processes
-gunicorn -w 2 app:create_app()
+gc.enable()
+```
+
+Limit the number of worker processes:
+
+```bash
+gunicorn -w 2 'app:create_app()'
 ```
 
 ## Common Error Messages

@@ -38,8 +38,8 @@ resource "aws_subnet" "public" {
   map_public_ip_on_launch = true
 
   tags = merge(var.tags, {
-    Name = "${var.name_prefix}-public-subnet-${count.index + 1}"
-    Type = "Public"
+    Name                     = "${var.name_prefix}-public-subnet-${count.index + 1}"
+    Type                     = "Public"
     "kubernetes.io/role/elb" = "1"
   })
 }
@@ -53,8 +53,8 @@ resource "aws_subnet" "private" {
   availability_zone = var.azs[count.index]
 
   tags = merge(var.tags, {
-    Name = "${var.name_prefix}-private-subnet-${count.index + 1}"
-    Type = "Private"
+    Name                              = "${var.name_prefix}-private-subnet-${count.index + 1}"
+    Type                              = "Private"
     "kubernetes.io/role/internal-elb" = "1"
   })
 }
@@ -63,7 +63,7 @@ resource "aws_subnet" "private" {
 resource "aws_eip" "nat" {
   count = var.enable_nat_gateway ? length(var.public_subnet_cidrs) : 0
 
-  domain = "vpc"
+  domain     = "vpc"
   depends_on = [aws_internet_gateway.main]
 
   tags = merge(var.tags, {

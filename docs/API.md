@@ -819,10 +819,5 @@ Update user profile information.
 
 ## SDK Support
 
-Official SDKs available for:
-
-- **Python**: `pip install flowlet-sdk`
-- **JavaScript/Node.js**: `npm install @flowlet/sdk`
-- **Ruby**: `gem install flowlet`
-
-See [SDK Documentation](../10_SDK/) for language-specific guides.
+There are no official client SDKs yet. The API is plain JSON over HTTPS, so any HTTP client
+works: send your API key as a Bearer token and an `Idempotency-Key` header on writes.

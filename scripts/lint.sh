@@ -10,6 +10,13 @@
 # -o pipefail: Exit status of a pipeline is the status of the last command to exit with a non-zero status.
 set -euo pipefail
 
+if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+    echo "Usage: $0"
+    echo "Runs the backend (flake8, black, isort, bandit) and frontend (ESLint, Prettier) checks."
+    echo "Installs any missing linters first."
+    exit 0
+fi
+
 # --- Configuration ---
 RED='\033[0;31m'
 GREEN='\033[0;32m'

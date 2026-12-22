@@ -16,11 +16,9 @@ resource "aws_s3_bucket_versioning" "app_assets" {
 resource "aws_s3_bucket_server_side_encryption_configuration" "app_assets" {
   bucket = aws_s3_bucket.app_assets.id
 
-  server_side_encryption_configuration {
-    rule {
-      apply_server_side_encryption_by_default {
-        sse_algorithm = "AES256"
-      }
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "AES256"
     }
   }
 }

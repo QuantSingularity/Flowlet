@@ -285,17 +285,17 @@ resource "aws_kms_key" "data_encryption_key" {
     Version = "2012-10-17"
     Statement = [
       {
-        Sid       = "Enable IAM User Permissions"
-        Effect    = "Allow"
+        Sid    = "Enable IAM User Permissions"
+        Effect = "Allow"
         Principal = {
           AWS = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root"
         }
-        Action    = "kms:*"
-        Resource  = "*"
+        Action   = "kms:*"
+        Resource = "*"
       },
       {
-        Sid       = "Allow use of the key"
-        Effect    = "Allow"
+        Sid    = "Allow use of the key"
+        Effect = "Allow"
         Principal = {
           AWS = [
             "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/rds.amazonaws.com/AWSServiceRoleForRDS",
@@ -315,8 +315,8 @@ resource "aws_kms_key" "data_encryption_key" {
         Resource = "*"
       },
       {
-        Sid       = "Allow attachment of principal policy for key users"
-        Effect    = "Allow"
+        Sid    = "Allow attachment of principal policy for key users"
+        Effect = "Allow"
         Principal = {
           AWS = [
             "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/rds.amazonaws.com/AWSServiceRoleForRDS",
@@ -347,7 +347,7 @@ resource "aws_secretsmanager_secret" "flowlet_secrets" {
   description             = "Centralized secrets for Flowlet application"
   recovery_window_in_days = 7
   kms_key_id              = aws_kms_key.data_encryption_key.arn
-  tags = var.tags
+  tags                    = var.tags
 }
 
 resource "aws_secretsmanager_secret_version" "flowlet_secrets_version" {

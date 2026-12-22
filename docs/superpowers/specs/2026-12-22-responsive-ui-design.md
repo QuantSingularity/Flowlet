@@ -3,7 +3,7 @@
 **Intent.** Every screen (console, sign-in/up, public pages) should look polished and work on
 phones (375px), tablets (768px) and desktops, without changing what the product does.
 
-**Goals**
+## Goals
 
 - Console usable on a phone: menu in a slide-out drawer behind a menu button, a bottom bar with
   the main destinations, compact top bar. Tablet: icon-only rail; the menu button opens the full drawer.
@@ -24,7 +24,7 @@ console greens and sky blues stay).
 home page gains a second figures row exactly as supplied: 2M+ transactions/day, 150+ countries supported,
 99.99% API uptime, < 1 day setup time. The sandbox examples in page previews are labelled as examples.
 
-**Approaches considered**
+## Approaches considered
 
 1. _Shared kit first (chosen)._ Make the shell and `ui.tsx` primitives responsive (DataTable card mode via
    a width hook, Stat and PageHeader sizing, a `DetailPane` sheet), then touch individual screens only where

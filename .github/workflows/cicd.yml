@@ -181,3 +181,441 @@ jobs:
           name: frontend-dist
           path: web-frontend/dist/
           retention-days: 7
+
+  # ============================================================
+  # Job 4 -- Docs Validation
+  # ============================================================
+  docs_validation:
+    name: Docs Validation
+    runs-on: ubuntu-latest
+    needs: code_quality
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Lint Markdown (docs/ and root README)
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/markdownlint.jsonc" <<'JSON'
+          {
+            "config": {
+              "default": true,
+              "MD013": false,
+              "MD024": { "siblings_only": true },
+              "MD033": {
+                "allowed_elements": ["img", "div", "p", "br", "a", "picture", "source", "details", "summary"]
+              },
+              "MD034": false,
+              "MD040": false
+            }
+          }
+          JSON
+          npx --yes markdownlint-cli2@0.24.0 --config "$RUNNER_TEMP/markdownlint.jsonc" "docs/**/*.md" README.md
+
+      - name: Install lychee (link checker)
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL "https://github.com/lycheeverse/lychee/releases/download/lychee-v0.24.2/lychee-x86_64-unknown-linux-gnu.tar.gz" \
+            | tar xz -C "$HOME/.local/bin" --strip-components=1 --wildcards '*/lychee'
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Check internal links and anchors
+        run: |
+          lychee --offline --no-progress --include-fragments \
+            'docs/**/*.md' README.md 'infrastructure/**/README.md' .github/readme/README.md
+
+      - name: Validate code samples (python, bash, json)
+        run: |
+          python - <<'PY'
+          import ast, json, pathlib, re, subprocess, sys
+
+          FENCE = re.compile(r"^```([A-Za-z0-9_+-]*)[^\n]*\n(.*?)^```", re.S | re.M)
+          PLACEHOLDER = re.compile(r"<[A-Za-z_][A-Za-z0-9_ -]*>")
+          failures = checked = 0
+          files = sorted(pathlib.Path("docs").rglob("*.md")) + [pathlib.Path("README.md")]
+          for path in files:
+              text = path.read_text(encoding="utf-8")
+              for m in FENCE.finditer(text):
+                  lang, body = m.group(1).lower(), m.group(2)
+                  line = text.count("\n", 0, m.start()) + 1
+                  err = None
+                  if lang in ("python", "py"):
+                      try:
+                          ast.parse(body)
+                      except SyntaxError as e:
+                          err = f"python: {e.msg} (block line {e.lineno})"
+                  elif lang in ("bash", "sh", "shell"):
+                      r = subprocess.run(["bash", "-n"], input=PLACEHOLDER.sub("PLACEHOLDER", body), text=True, capture_output=True)
+                      if r.returncode:
+                          err = "bash: " + r.stderr.strip().splitlines()[-1]
+                  elif lang == "json":
+                      try:
+                          json.loads(body)
+                      except ValueError as e:
+                          err = f"json: {e}"
+                  else:
+                      continue
+                  checked += 1
+                  if err:
+                      failures += 1
+                      print(f"::error file={path},line={line}::{err}")
+          print(f"Checked {checked} code blocks, {failures} invalid")
+          sys.exit(1 if failures else 0)
+          PY
+
+      - name: Check docs are consistent with the repository
+        run: |
+          set -euo pipefail
+          status=0
+
+          scripts=$(for f in scripts/*.sh; do basename "$f"; done | sort)
+          documented=$(grep -oE '(^|[^A-Za-z0-9_./-])(\./)?scripts/[A-Za-z0-9_.-]+\.sh' docs/CLI.md | grep -oE '[A-Za-z0-9_.-]+\.sh$' | sort -u)
+          for s in $(comm -23 <(echo "$scripts") <(echo "$documented")); do
+            echo "::error file=docs/CLI.md::scripts/$s exists but is not documented in docs/CLI.md"; status=1
+          done
+          for s in $(comm -13 <(echo "$scripts") <(echo "$documented")); do
+            echo "::error file=docs/CLI.md::docs/CLI.md documents $s but scripts/$s does not exist"; status=1
+          done
+
+          for f in docs/*.md docs/examples/*.md; do
+            name=${f#docs/}
+            [ "$name" = "README.md" ] && continue
+            grep -q "($name)" docs/README.md || { echo "::error file=$f::not linked from docs/README.md"; status=1; }
+          done
+
+          while IFS= read -r big; do
+            echo "::warning file=$big::file is larger than 5 MB; consider compressing it (e.g. PNG/WebP instead of BMP)"
+          done < <(find docs -type f -size +5M)
+
+          exit "$status"
+
+      - name: Check external links (advisory)
+        continue-on-error: true
+        run: |
+          lychee --no-progress --max-retries 2 --timeout 20 --accept '200..=299,429' \
+            'docs/**/*.md' README.md
+
+  # ============================================================
+  # Job 5 -- Infrastructure Validation
+  # ============================================================
+  infrastructure_validation:
+    name: Infrastructure Validation
+    runs-on: ubuntu-latest
+    needs: code_quality
+    timeout-minutes: 30
+
+    env:
+      KUBERNETES_VERSION: "1.28.0"
+      KUBECONFORM_VERSION: "0.8.0"
+      HADOLINT_VERSION: "2.15.1"
+      ANSIBLE_CONFIG: ${{ github.workspace }}/infrastructure/ansible/ansible.cfg
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: infrastructure/requirements-ci.txt
+
+      - name: Install CI tooling (pinned in infrastructure/requirements-ci.txt)
+        run: python -m pip install -r infrastructure/requirements-ci.txt
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+          terraform_wrapper: false
+
+      - name: Terraform format check
+        working-directory: infrastructure/terraform
+        run: terraform fmt -check -recursive -diff
+
+      - name: Terraform init (no backend)
+        working-directory: infrastructure/terraform
+        run: terraform init -backend=false -input=false
+
+      - name: Terraform validate
+        working-directory: infrastructure/terraform
+        run: terraform validate
+
+      - name: Check every enable_* toggle is wired up
+        working-directory: infrastructure/terraform
+        run: |
+          set -euo pipefail
+          status=0
+          users=$(ls ./*.tf | grep -v '/variables\.tf$')
+          while read -r v; do
+            # shellcheck disable=SC2086
+            if ! grep -qE "var\\.${v}\\b" $users; then
+              echo "::error file=infrastructure/terraform/variables.tf::variable ${v} is declared but never used"
+              status=1
+            fi
+          done < <(grep -ohE 'variable "enable_[a-z0-9_]+"' variables.tf | cut -d'"' -f2 | sort -u)
+          exit "$status"
+
+      - name: Set up TFLint
+        uses: terraform-linters/setup-tflint@v4
+        with:
+          tflint_version: v0.65.0
+
+      - name: TFLint (fails on errors, prints warnings)
+        working-directory: infrastructure/terraform
+        run: tflint --recursive --minimum-failure-severity=error
+
+      - name: Install kubeconform and hadolint
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL "https://github.com/yannh/kubeconform/releases/download/v${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" \
+            | tar xz -C "$HOME/.local/bin" kubeconform
+          curl -fsSL -o "$HOME/.local/bin/hadolint" \
+            "https://github.com/hadolint/hadolint/releases/download/v${HADOLINT_VERSION}/hadolint-linux-x86_64"
+          chmod +x "$HOME/.local/bin/hadolint"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Validate Kubernetes manifests
+        working-directory: infrastructure
+        run: |
+          set -euo pipefail
+          # The audit policy is an API-server config file, not a resource applied to the cluster.
+          mapfile -t files < <(find kubernetes -name '*.yaml' ! -name 'audit-policy.yaml' | sort)
+          kubeconform -kubernetes-version "$KUBERNETES_VERSION" -strict -summary -ignore-missing-schemas \
+            -schema-location default \
+            -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
+            "${files[@]}" | tee "$RUNNER_TEMP/kubeconform.txt"
+          grep -q 'Skipped: 0' "$RUNNER_TEMP/kubeconform.txt" || { echo "::error::kubeconform skipped resources without a schema (removed or unknown API?)"; exit 1; }
+
+      - name: Check Pod Security labels are consistent across Namespace definitions
+        working-directory: infrastructure
+        run: |
+          python - <<'PY'
+          import collections, glob, sys, yaml
+
+          seen = collections.defaultdict(list)
+          for path in sorted(glob.glob("kubernetes/**/*.yaml", recursive=True)):
+              with open(path) as f:
+                  for doc in yaml.safe_load_all(f):
+                      if doc and doc.get("kind") == "Namespace":
+                          labels = doc["metadata"].get("labels") or {}
+                          psa = {k: v for k, v in labels.items() if k.startswith("pod-security.kubernetes.io/")}
+                          seen[doc["metadata"]["name"]].append((path, psa))
+          bad = 0
+          for name, defs in seen.items():
+              first_path, first = defs[0]
+              for path, psa in defs[1:]:
+                  if psa != first:
+                      print(f"::error file=infrastructure/{path}::Namespace {name}: Pod Security labels {psa} differ from {first_path} ({first})")
+                      bad += 1
+          print(f"{len(seen)} namespaces checked, {bad} inconsistent definition(s)")
+          sys.exit(1 if bad else 0)
+          PY
+
+      - name: Install Ansible collections
+        working-directory: infrastructure/ansible
+        run: ansible-galaxy collection install -r requirements.yml
+
+      - name: Ansible syntax check
+        working-directory: infrastructure/ansible
+        run: |
+          set -euo pipefail
+          for playbook in site.yml playbooks/*.yml; do
+            ansible-playbook -i inventory.example --syntax-check "$playbook"
+          done
+
+      - name: ansible-lint (content must load; full style rules are not enforced)
+        working-directory: infrastructure/ansible
+        run: ansible-lint --offline --profile min .
+
+      - name: yamllint (Kubernetes, Ansible, Docker configs)
+        working-directory: infrastructure
+        run: |
+          yamllint -d "{extends: relaxed, rules: {line-length: disable, truthy: disable}}" \
+            kubernetes ansible docker ../code/backend/docker-compose.yml ../web-frontend/docker-compose.yml
+
+      - name: Validate Prometheus and Alertmanager configuration
+        working-directory: infrastructure/docker/monitoring
+        run: |
+          set -euo pipefail
+          # Same images and mounts as docker-compose.yml, so paths and versions match what runs.
+          docker run --rm --entrypoint promtool \
+            -v "$PWD/prometheus.yml:/etc/prometheus/prometheus.yml:ro" \
+            -v "$PWD/alert.rules.yml:/etc/prometheus/rules/alert.rules.yml:ro" \
+            prom/prometheus:v2.47.0 check config /etc/prometheus/prometheus.yml
+          docker run --rm --entrypoint amtool \
+            -v "$PWD/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro" \
+            prom/alertmanager:v0.27.0 check-config /etc/alertmanager/alertmanager.yml
+
+      - name: Validate Docker Compose files
+        run: |
+          set -uo pipefail
+          cat > "$RUNNER_TEMP/portcheck.py" <<'PY'
+          import json, sys
+
+          cfg = json.load(sys.stdin)
+          seen = {}
+          bad = 0
+          for name, svc in cfg["services"].items():
+              replicas = int(svc.get("deploy", {}).get("replicas", 1) or 1)
+              for p in svc.get("ports", []):
+                  pub = str(p.get("published") or "")
+                  if not pub:
+                      continue
+                  lo, _, hi = pub.partition("-")
+                  lo, hi = int(lo), int(hi or lo)
+                  if replicas > hi - lo + 1:
+                      print(f"::error::{name} runs {replicas} replicas but publishes only {hi - lo + 1} host port(s) for {p['target']}")
+                      bad += 1
+                  for port in range(lo, hi + 1):
+                      key = (p.get("host_ip", ""), p.get("protocol", "tcp"), port)
+                      if key in seen:
+                          print(f"::error::host port {port} is published by both {seen[key]} and {name}")
+                          bad += 1
+                      seen[key] = name
+          sys.exit(1 if bad else 0)
+          PY
+
+          status=0
+          check_compose() {
+            local dir=$1
+            shift
+            echo "=== ${dir}: $* ==="
+            (cd "$dir" && docker compose "$@" config --quiet) || return 1
+            (cd "$dir" && docker compose "$@" config --format json) | python3 "$RUNNER_TEMP/portcheck.py"
+          }
+          check_compose infrastructure/docker --env-file .env.example -f docker-compose.yml || status=1
+          check_compose infrastructure/docker --env-file .env.example -f docker-compose.yml -f docker-compose.override.yml || status=1
+          check_compose code/backend --env-file .env.example -f docker-compose.yml || status=1
+          check_compose web-frontend -f docker-compose.yml || status=1
+          exit "$status"
+
+      - name: Lint Dockerfiles (fails on errors, prints warnings)
+        run: |
+          set -euo pipefail
+          git ls-files -z | grep -zE '(^|/)Dockerfile[^/]*$' | xargs -0 hadolint --failure-threshold error
+
+      - name: Check Dockerfile COPY sources exist in the build context
+        run: |
+          python - <<'PY'
+          import glob, re, shlex, sys
+
+          # The Dockerfiles that docker-compose builds with the repository root as context.
+          dockerfiles = ["infrastructure/docker/Dockerfile.backend", "infrastructure/docker/Dockerfile.frontend"]
+          bad = 0
+          for df in dockerfiles:
+              text = open(df).read().replace("\\\n", " ")
+              for line in text.split("\n"):
+                  m = re.match(r"\s*(COPY|ADD)\s+(.*)", line, re.I)
+                  if not m:
+                      continue
+                  parts = shlex.split(m.group(2))
+                  flags = [p for p in parts if p.startswith("--")]
+                  args = [p for p in parts if not p.startswith("--")]
+                  if any(f.startswith("--from") for f in flags) or len(args) < 2:
+                      continue
+                  for src in args[:-1]:
+                      if not re.match(r"https?://", src) and not glob.glob(src):
+                          print(f"::error file={df}::{m.group(1)} source '{src}' does not exist in the build context (repository root)")
+                          bad += 1
+          print(f"{len(dockerfiles)} Dockerfiles checked, {bad} missing source(s)")
+          sys.exit(1 if bad else 0)
+          PY
+
+      - name: Scan infrastructure for hard-coded secrets
+        working-directory: infrastructure
+        run: |
+          set -uo pipefail
+          found=0
+          for pattern in 'password\s*[=:]\s*"[^"]{8,}"' 'secret\s*[=:]\s*"[^"]{8,}"' 'api[_-]key\s*[=:]\s*"[^"]{8,}"' 'BEGIN (RSA |EC |DSA |OPENSSH )?PRIVATE KEY'; do
+            hits=$(grep -rEIin --exclude='*.md' "$pattern" terraform kubernetes ansible docker \
+              | grep -v '\.example' \
+              | grep -viE 'placeholder|change_?me|:[0-9]+:\s*#' \
+              | grep -vE '\{\{|\$\{|\$\(|\.Values\.' || true)
+            if [ -n "$hits" ]; then
+              echo "::error::possible hard-coded secret matching /$pattern/"
+              echo "$hits"
+              found=1
+            fi
+          done
+          exit "$found"
+
+  # ============================================================
+  # Job 6 -- Scripts Validation
+  # ============================================================
+  scripts_validation:
+    name: Scripts Validation
+    runs-on: ubuntu-latest
+    needs: code_quality
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install ShellCheck
+        run: python -m pip install shellcheck-py==0.11.0.1
+
+      - name: ShellCheck all tracked shell scripts (fails on warnings and errors)
+        run: git ls-files -z '*.sh' | xargs -0 shellcheck --severity=warning
+
+      - name: ShellCheck stricter style findings (advisory)
+        continue-on-error: true
+        run: git ls-files -z '*.sh' | xargs -0 shellcheck --severity=info
+
+      - name: Check syntax and shebang of all tracked shell scripts
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' f; do
+            bash -n "$f"
+            head -n 1 "$f" | grep -qE '^#!.*(bash|sh)' || { echo "::error file=$f::missing shebang"; exit 1; }
+          done < <(git ls-files -z '*.sh')
+
+      - name: Check shell scripts are executable in git
+        run: |
+          missing=$(git ls-files -s '*.sh' | awk '$1 != "100755" {print $4}')
+          if [ -n "$missing" ]; then
+            while IFS= read -r f; do
+              echo "::error file=$f::not executable in git. Fix: git update-index --chmod=+x $f"
+            done <<< "$missing"
+            exit 1
+          fi
+
+      - name: Smoke test --help on CLI scripts
+        run: |
+          set -uo pipefail
+          status=0
+          before=$(git status --porcelain)
+          for s in scripts/lint.sh scripts/setup.sh scripts/start.sh scripts/stop.sh; do
+            if out=$(timeout 30 bash "$s" --help </dev/null 2>&1) && grep -qi 'usage' <<< "$out"; then
+              echo "OK   $s --help"
+            else
+              echo "::error file=$s::--help did not exit 0 with a usage message"
+              status=1
+            fi
+          done
+          after=$(git status --porcelain)
+          if [ "$before" != "$after" ]; then
+            echo "::error::--help modified the working tree:"; git status --porcelain; status=1
+          fi
+          exit "$status"
