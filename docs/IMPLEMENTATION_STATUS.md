@@ -49,5 +49,18 @@ Test baseline: backend `pytest tests` 210 passed; frontend `vitest run`
 | S6 Jobs and workflows | Done: DB job queue with leases, backoff `min(2^n·base,300)s` and dead letters (`flask worker`); versioned workflows (draft → immutable published versions), safe expression language, nodes trigger/condition/set/delay/approval/http_request/payment/notify/end, event triggers, simulate mode, four-eyes approvals, per-node payment limits through PaymentService, HTTPS host allowlist, 3 templates (8 tests) |
 | S7 Developer platform | Done: transactional outbox, signed outbound webhooks with retry/replay and private-address blocking, event log, daily usage counters, generated `/api/v2/openapi.json`, `/system/health` (public) and `/system/status` (3 tests). No SDKs published |
 | S8 Compliance honesty | Done: ScreeningProvider interface; only a labelled SimulatedScreeningProvider ships (fictional watchlist, `simulated: true` everywhere); production boot refuses simulated screening and SANCTIONS_MOCK_MODE; screening records and compliance cases with audited workflow (5 tests). v1 `/kyc` and `/kyc-aml` routes don't collide and are left as-is (deprecated); v1 mock results now carry `simulated: true`. No real KYC/sanctions provider is integrated |
-| S9 Console redesign | Pending |
-| S10 Hardening and release | Pending |
+| S9 Console redesign | Done: operator console at `/app` on `/api/v2` (14 screens, dark/light, role-aware nav, ⌘K search, lookup-only assistant with sources), `/metrics/overview`, `/search`, `/assistant/ask`, `flask seed-sandbox`. Offline demo login, fabricated demo data and 49 unreachable consumer files removed; old routes redirect to the console |
+| S10 Hardening and release | Done: per-credential rate limits on /api/v2 (stricter on money routes), CORS allowlist enforced in production, PII/secret log masking, Alembic `003_platform_v2` (round-trip tested), `scripts/e2e_smoke.py`, bandit/npm audit findings fixed or recorded, lint clean (flake8 on new code, `npm run lint`) |
+
+## Fixes found along the way
+
+- Fraud screening sent minor units to the ML model (EUR 2,500.00 scored as 250,000), so a loaded model blocked everything. Amounts now go in major units, and a synthetic-trained model can't block on its own.
+- The Alembic environment crashed (`alembic.ini` has no logging sections) and `create_all()` at startup conflicted with migrations.
+- Flask-Limiter silently used in-memory storage because the config key was misnamed; the global 1000/hour per-IP default would also have throttled operators behind one office IP.
+- Production accepted the development `JWT_SECRET_KEY` default (tokens forgeable); startup now rejects it.
+- Account numbers, transaction references and card digits used `random`; now `secrets`.
+- `eval()` in the unused no-code rule engine and workflow builder replaced with the safe expression evaluator; SQL identifiers in data-quality checks are validated.
+
+## Test counts (end of Release 1)
+
+Backend `pytest` 296 passed · ML services 75 passed · frontend `vitest` 109 passed (31 tests for deleted, unreachable screens were removed with them) · `scripts/e2e_smoke.py` passed against the dev server.

@@ -1,520 +1,185 @@
-# Architecture Overview
+# Architecture
 
-> **As built (2026-12-22):** Flowlet runs as a **single Flask process**, a
-> modular monolith. The "services" below are Python packages and blueprints
-> inside that one process, not separately deployed microservices. The API
-> gateway is an in-process class. Release 1 adds domain packages under
-> `code/backend/src/domain/` and an org-scoped `/api/v2`. See
-> `TECHNICAL_DECISIONS.md` and `IMPLEMENTATION_STATUS.md`. This document is
-> rewritten at the end of Release 1.
+This describes the code as it is on the `shassani` branch (Flowlet 2.0,
+Release 1). Anything not built yet is listed under *Not built*. Grades per
+area are in `IMPLEMENTATION_STATUS.md`.
 
-Comprehensive system architecture documentation for Flowlet's embedded finance platform.
-
-## Table of Contents
-
-- [System Overview](#system-overview)
-- [Architecture Diagram](#architecture-diagram)
-- [Component Architecture](#component-architecture)
-- [Data Flow](#data-flow)
-- [Technology Stack](#technology-stack)
-- [Security Architecture](#security-architecture)
-- [Scalability & Performance](#scalability--performance)
-
-## System Overview
-
-Flowlet is built on a **cloud-agnostic microservices architecture** designed for maximum scalability, resilience, and security. The system follows Domain-Driven Design (DDD) principles, organizing services around distinct business capabilities.
-
-### Key Architectural Principles
-
-1. **Microservices**: Independently deployable services
-2. **API-First**: All functionality exposed via RESTful APIs
-3. **Event-Driven**: Asynchronous communication for scalability
-4. **Polyglot Persistence**: Right database for each service
-5. **Security by Design**: Defense-in-depth approach
-6. **Cloud-Agnostic**: Deployable on any cloud or on-premises
-
-## Architecture Diagram
-
-### High-Level System Architecture
+## Shape
 
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│                         Client Layer                              │
-│  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐             │
-│  │ Web Browser │  │ Mobile App  │  │  Third-Party│             │
-│  │  (React)    │  │  (Future)   │  │   Services  │             │
-│  └──────┬──────┘  └──────┬──────┘  └──────┬──────┘             │
-└─────────┼─────────────────┼─────────────────┼────────────────────┘
-          │                 │                 │
-          │                 └─────────┬───────┘
-          │                           │
-┌─────────▼───────────────────────────▼───────────────────────────┐
-│                        API Gateway Layer                          │
-│  ┌────────────────────────────────────────────────────────────┐ │
-│  │  API Gateway (Flask + Rate Limiting + Auth)               │ │
-│  │  - Authentication & Authorization                          │ │
-│  │  - Rate Limiting & Throttling                             │ │
-│  │  - Request Routing                                         │ │
-│  │  - Response Caching                                        │ │
-│  └────────────────────────────────────────────────────────────┘ │
-└─────────┬───────────────────────────────────────────────────────┘
-          │
-┌─────────▼───────────────────────────────────────────────────────┐
-│                     Application Services Layer                    │
-│                                                                   │
-│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐       │
-│  │  Wallet  │  │ Payment  │  │   Card   │  │ KYC/AML  │       │
-│  │ Service  │  │ Service  │  │ Service  │  │ Service  │       │
-│  └────┬─────┘  └────┬─────┘  └────┬─────┘  └────┬─────┘       │
-│       │             │              │             │              │
-│  ┌────▼──────┐ ┌───▼──────┐  ┌───▼──────┐ ┌───▼──────┐       │
-│  │  Ledger   │ │  Fraud   │  │Analytics │ │   User   │       │
-│  │  Service  │ │Detection │  │ Service  │ │Management│       │
-│  └────┬──────┘ └────┬─────┘  └────┬─────┘ └────┬─────┘       │
-└───────┼─────────────┼─────────────┼────────────┼──────────────┘
-        │             │             │            │
-┌───────▼─────────────▼─────────────▼────────────▼──────────────┐
-│                   Integration Layer                             │
-│  ┌─────────┐  ┌─────────┐  ┌─────────┐  ┌─────────┐          │
-│  │ Stripe  │  │  Plaid  │  │ OpenAI  │  │ Twilio  │          │
-│  │   API   │  │   API   │  │   API   │  │   API   │          │
-│  └─────────┘  └─────────┘  └─────────┘  └─────────┘          │
-└─────────────────────────────────────────────────────────────────┘
-
-┌─────────────────────────────────────────────────────────────────┐
-│                        Data Layer                                 │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐          │
-│  │ PostgreSQL   │  │    Redis     │  │   InfluxDB   │          │
-│  │ (Transactional)│ │   (Cache)    │  │  (Metrics)   │          │
-│  └──────────────┘  └──────────────┘  └──────────────┘          │
-└─────────────────────────────────────────────────────────────────┘
-
-┌─────────────────────────────────────────────────────────────────┐
-│                  Infrastructure & DevOps Layer                    │
-│  ┌────────────┐  ┌────────────┐  ┌────────────┐                │
-│  │ Kubernetes │  │ Prometheus │  │   Grafana  │                │
-│  │   (K8s)    │  │ (Metrics)  │  │(Monitoring)│                │
-│  └────────────┘  └────────────┘  └────────────┘                │
-└─────────────────────────────────────────────────────────────────┘
+web-frontend/  React 19 + Vite operator console (/app)  ──┐
+                                                          │ /api/v2 (JSON, org-scoped)
+code/backend/  Flask 3 app ───────────────────────────────┘
+  src/domain/      platform domains (new): tenancy, ledger, payments,
+                   providers, fraud, compliance, reconciliation,
+                   workflows, jobs, developers, audit, api (/api/v2)
+  src/routes/      legacy /api/v1 (auth is still used; the rest is deprecated)
+  migrations/      Alembic: 001-002 legacy tables, 003 platform tables
+code/ml_services/  fraud model service (ensemble + rules), model registry
+scripts/e2e_smoke.py  HTTP smoke test against a running backend
 ```
 
-### Module Dependency Map
-
-```mermaid
-graph TD
-    A[API Gateway] --> B[Auth Service]
-    A --> C[Wallet Service]
-    A --> D[Payment Service]
-    A --> E[Card Service]
-    A --> F[KYC/AML Service]
-
-    C --> G[Ledger Service]
-    D --> G
-    E --> G
-
-    D --> H[Fraud Detection]
-    E --> H
-
-    F --> I[Compliance Engine]
-    H --> I
-
-    C --> J[Multi-Currency]
-    D --> J
-
-    B --> K[User Management]
-    C --> K
-
-    G --> L[Analytics Service]
-    H --> L
-```
-
-## Component Architecture
-
-### 1. API Gateway
-
-**Location**: `backend/src/gateway/optimized_gateway.py`
-
-**Responsibilities**:
-
-- Request routing and load balancing
-- Authentication and authorization
-- Rate limiting and throttling
-- Request/response transformation
-- API versioning
-
-**Key Features**:
-
-- JWT token validation
-- Per-endpoint rate limiting
-- Intelligent request routing
-- Response caching (Redis)
-- Request logging and metrics
-
-### 2. Core Services
-
-#### Wallet Service
-
-**Location**: `backend/src/routes/wallet.py`
-
-**Database**: PostgreSQL (accounts, transactions tables)
-
-**Key Operations**:
-
-- Create/read/update wallets
-- Deposit/withdraw funds
-- Balance inquiries
-- Transaction history
-
-**Dependencies**: Ledger Service, Multi-Currency Service
-
-#### Payment Service
-
-**Location**: `backend/src/routes/payment.py`
-
-**Database**: PostgreSQL (payments, payment_status tables)
-
-**Key Operations**:
-
-- Initiate payments (P2P, B2B, B2C)
-- Process refunds
-- Payment status tracking
-- Webhook notifications
-
-**Dependencies**: Wallet Service, Fraud Detection, Stripe Integration
-
-#### Card Service
-
-**Location**: `backend/src/routes/card.py`
-
-**Database**: PostgreSQL (cards table, encrypted)
-
-**Key Operations**:
-
-- Issue virtual/physical cards
-- Activate/freeze/unfreeze cards
-- Set spending limits
-- Transaction authorization
-
-**Dependencies**: Wallet Service, Fraud Detection
-
-#### KYC/AML Service
-
-**Location**: `backend/src/routes/kyc_aml.py`, `backend/src/compliance/`
-
-**Database**: PostgreSQL (kyc_records, sanctions_checks tables)
-
-**Key Operations**:
-
-- Identity verification
-- Document upload/validation
-- Sanctions screening
-- AML monitoring
-- Regulatory reporting
-
-**Dependencies**: Compliance Engine, External KYC providers
-
-### 3. Support Services
-
-#### Ledger Service
-
-**Location**: `backend/src/routes/ledger.py`
-
-**Database**: PostgreSQL (ledger_entries table)
-
-**Key Operations**:
-
-- Double-entry bookkeeping
-- Transaction recording
-- Account reconciliation
-- Statement generation
-
-**Pattern**: Ensures ACID compliance for all financial transactions
-
-#### Fraud Detection Service
-
-**Location**: `backend/src/ai/fraud_detection.py`, `backend/src/ml/`
-
-**Database**: PostgreSQL (fraud_checks table), Redis (feature cache)
-
-**Key Operations**:
-
-- Real-time transaction scoring
-- Anomaly detection
-- Pattern recognition
-- Model training and updates
-
-**ML Models**: Random Forest, XGBoost, Isolation Forest
-
-#### Analytics Service
-
-**Location**: `backend/src/analytics/`
-
-**Database**: InfluxDB (time-series metrics), PostgreSQL (aggregated data)
-
-**Key Operations**:
-
-- Real-time metrics collection
-- Business intelligence dashboards
-- Custom report generation
-- Data warehouse queries
-
-### 4. Integration Layer
-
-| Integration | Location                                                  | Purpose                     |
-| ----------- | --------------------------------------------------------- | --------------------------- |
-| **Stripe**  | `backend/src/integrations/payments/stripe_integration.py` | Card payment processing     |
-| **Plaid**   | `backend/src/integrations/banking/plaid_integration.py`   | Bank account linking        |
-| **OpenAI**  | `backend/src/ai/support_chatbot.py`                       | AI chatbot, fraud detection |
-| **Twilio**  | `backend/src/utils/notifications.py`                      | SMS notifications           |
-
-## Data Flow
-
-### Payment Processing Flow
-
-```
-1. Client Request
-   └─> API Gateway (auth, rate limit)
-       └─> Payment Service
-           ├─> Fraud Detection (risk check)
-           ├─> Wallet Service (balance check)
-           ├─> Stripe API (process payment)
-           ├─> Ledger Service (record transaction)
-           └─> Response to Client
-
-2. Asynchronous Processing
-   └─> Payment Status Update
-       └─> Webhook Notification
-       └─> Analytics Update
-       └─> Audit Log
-```
-
-### KYC Verification Flow
-
-```
-1. User Submits KYC Data
-   └─> API Gateway
-       └─> KYC/AML Service
-           ├─> Document Validation
-           ├─> Identity Verification (external provider)
-           ├─> Sanctions Screening
-           ├─> AML Risk Assessment
-           └─> Status Update
-
-2. Background Processing
-   └─> Compliance Engine
-       └─> Regulatory Reporting
-       └─> Audit Trail
-```
-
-## Technology Stack
-
-### Backend
-
-| Component          | Technology         | Version | Purpose              |
-| ------------------ | ------------------ | ------- | -------------------- |
-| **Runtime**        | Python             | 3.11+   | Primary language     |
-| **Framework**      | Flask              | 3.0.0   | Web framework        |
-| **ORM**            | SQLAlchemy         | 2.0.23  | Database abstraction |
-| **Migration**      | Flask-Migrate      | 4.0.5   | Schema migrations    |
-| **Authentication** | Flask-JWT-Extended | 4.6.0   | JWT handling         |
-| **Validation**     | Pydantic           | 2.5.2   | Data validation      |
-| **Async Tasks**    | Celery             | 5.3.4   | Background jobs      |
-
-### Frontend
-
-| Component            | Technology    | Version | Purpose      |
-| -------------------- | ------------- | ------- | ------------ |
-| **Framework**        | React         | 18+     | UI framework |
-| **Language**         | TypeScript    | 5+      | Type safety  |
-| **Build Tool**       | Vite          | 5+      | Fast builds  |
-| **State Management** | Redux Toolkit | 2+      | Global state |
-| **HTTP Client**      | Axios         | 1+      | API calls    |
-
-### Databases
-
-| Database       | Purpose             | Persistence        |
-| -------------- | ------------------- | ------------------ |
-| **PostgreSQL** | Transactional data  | Primary data store |
-| **Redis**      | Caching, sessions   | In-memory          |
-| **InfluxDB**   | Time-series metrics | Monitoring data    |
-
-### Infrastructure
-
-| Component             | Technology           | Purpose                     |
-| --------------------- | -------------------- | --------------------------- |
-| **Containers**        | Docker               | Application packaging       |
-| **Orchestration**     | Kubernetes           | Container management        |
-| **IaC**               | Terraform            | Infrastructure provisioning |
-| **Config Management** | Ansible              | Server configuration        |
-| **CI/CD**             | GitHub Actions       | Automated deployments       |
-| **Monitoring**        | Prometheus + Grafana | Observability               |
-
-## Security Architecture
-
-### Defense-in-Depth Layers
-
-```
-┌─────────────────────────────────────────────────┐
-│ Layer 1: Network Security                       │
-│ - Firewall rules, VPC isolation, TLS/SSL       │
-└───────────────┬─────────────────────────────────┘
-                │
-┌───────────────▼─────────────────────────────────┐
-│ Layer 2: API Gateway Security                   │
-│ - Rate limiting, IP whitelisting, CORS         │
-└───────────────┬─────────────────────────────────┘
-                │
-┌───────────────▼─────────────────────────────────┐
-│ Layer 3: Application Security                   │
-│ - JWT authentication, input validation         │
-└───────────────┬─────────────────────────────────┘
-                │
-┌───────────────▼─────────────────────────────────┐
-│ Layer 4: Data Security                          │
-│ - Encryption at rest, field-level encryption   │
-└───────────────┬─────────────────────────────────┘
-                │
-┌───────────────▼─────────────────────────────────┐
-│ Layer 5: Audit & Monitoring                     │
-│ - Comprehensive logging, anomaly detection     │
-└─────────────────────────────────────────────────┘
-```
-
-### Security Components
-
-| Component             | Location                                    | Implementation               |
-| --------------------- | ------------------------------------------- | ---------------------------- |
-| **Authentication**    | `backend/src/routes/auth.py`                | JWT with refresh tokens      |
-| **Password Security** | `backend/src/security/password_security.py` | Bcrypt hashing (12 rounds)   |
-| **Encryption**        | `backend/src/security/encryption.py`        | Fernet (AES-128-CBC)         |
-| **Rate Limiting**     | `backend/src/security/rate_limiter.py`      | Token bucket algorithm       |
-| **Input Validation**  | `backend/src/security/input_validator.py`   | Whitelist-based sanitization |
-| **Audit Logging**     | `backend/src/security/audit_logger.py`      | Immutable audit trail        |
-
-## Scalability & Performance
-
-### Horizontal Scaling
-
-```
-Load Balancer
-      │
-      ├─> API Gateway Pod 1
-      ├─> API Gateway Pod 2
-      └─> API Gateway Pod N
-            │
-            ├─> Service Pod 1
-            ├─> Service Pod 2
-            └─> Service Pod N
-```
-
-**Auto-scaling Configuration**:
-
-- Target CPU: 70%
-- Min replicas: 2
-- Max replicas: 10
-- Scale-up stabilization: 60s
-- Scale-down stabilization: 300s
-
-### Caching Strategy
-
-| Cache Level         | Technology | TTL   | Purpose                  |
-| ------------------- | ---------- | ----- | ------------------------ |
-| **L1: Application** | In-memory  | 60s   | Frequently accessed data |
-| **L2: Distributed** | Redis      | 300s  | Shared across pods       |
-| **L3: CDN**         | CloudFront | 3600s | Static assets            |
-
-### Database Optimization
-
-**PostgreSQL**:
-
-- Connection pooling (20-50 connections)
-- Read replicas for analytics
-- Partitioning for large tables (transactions)
-- Indexing strategy for common queries
-
-**Redis**:
-
-- Cluster mode for high availability
-- Separate instances for cache vs. sessions
-- Key expiration policies
-
-## Deployment Architecture
-
-### Kubernetes Deployment
-
-```yaml
-Namespace: flowlet-production
-  ├─ Deployments:
-  │   ├─ backend (3 replicas)
-  │   ├─ web-frontend (2 replicas)
-  │   └─ worker (2 replicas)
-  ├─ Services:
-  │   ├─ backend-service (ClusterIP)
-  │   ├─ frontend-service (LoadBalancer)
-  │   └─ postgres-service (ClusterIP)
-  ├─ Ingress:
-  │   └─ flowlet-ingress (HTTPS)
-  └─ ConfigMaps & Secrets:
-      ├─ app-config
-      └─ database-credentials
-```
-
-### Multi-Region Deployment
-
-```
-Region: us-east-1 (Primary)
-  └─> Full stack deployment
-  └─> Active-Active PostgreSQL
-
-Region: eu-west-1 (Secondary)
-  └─> Read replicas
-  └─> Disaster recovery standby
-
-Region: ap-south-1 (Planned)
-  └─> Future expansion
-```
-
-## File Structure Map
-
-```
-Flowlet/
-├── backend/
-│   ├── src/
-│   │   ├── routes/          # API endpoints (Wallet, Payment, Card, etc.)
-│   │   ├── models/          # SQLAlchemy models
-│   │   ├── security/        # Security components
-│   │   ├── ai/              # AI/ML services
-│   │   ├── compliance/      # KYC/AML, regulatory
-│   │   ├── integrations/    # External API clients
-│   │   ├── analytics/       # Analytics engine
-│   │   └── gateway/         # API Gateway
-│   ├── tests/               # Unit and integration tests
-│   └── app.py               # Flask application factory
-├── web-frontend/
-│   ├── components/          # React components
-│   ├── lib/                 # Utilities and API clients
-│   └── store/               # Redux state management
-├── infrastructure/
-│   ├── kubernetes/          # K8s manifests
-│   ├── terraform/           # IaC scripts
-│   └── ansible/             # Configuration management
-└── docs/                    # Documentation
-```
-
-## Performance Metrics
-
-### Target SLAs
-
-| Metric                      | Target     | Current   |
-| --------------------------- | ---------- | --------- |
-| **API Response Time (p95)** | < 200ms    | 150ms     |
-| **Payment Processing Time** | < 5s       | 3.2s      |
-| **Uptime**                  | 99.9%      | 99.95%    |
-| **Error Rate**              | < 0.1%     | 0.05%     |
-| **Throughput**              | 1000 req/s | 850 req/s |
-
-## Next Steps
-
-- Review [FEATURE_MATRIX.md](FEATURE_MATRIX.md) for detailed features
-- Check [CONFIGURATION.md](CONFIGURATION.md) for deployment settings
-- See [TROUBLESHOOTING.md](TROUBLESHOOTING.md) for common issues
+One Flask process serves both API versions. A second process,
+`flask worker`, runs background jobs. The database is SQLite in
+development and is expected to be Postgres in production; the domain code
+uses SQLAlchemy 2 and no database-specific features.
+
+## Request path (/api/v2)
+
+1. **Authentication**: a user JWT (`Authorization: Bearer`) or an API key
+   (`fl_test_…`/`fl_live_…`, stored as SHA-256 hashes).
+2. **Context**: `X-Flowlet-Org` and `X-Flowlet-Environment` resolve to a
+   frozen `RequestContext(org_id, environment, actor, role, request_id)`.
+   API keys are bound to one org and one environment.
+3. **Permission**: `require("payments:create")` checks the role's
+   permission set (owner, admin, finance, risk_analyst, developer,
+   viewer). Each route's permission is published in the OpenAPI document as
+   `x-flowlet-permission`.
+4. **Rate limits**: per credential and org (not per IP). There is a
+   general v2 bucket, plus a stricter bucket for money-moving routes.
+   Storage is in memory by default; set `RATELIMIT_STORAGE_URI=redis://…`
+   to share limits across processes.
+5. **Idempotency**: every money-moving POST requires `Idempotency-Key`.
+   Replaying a key returns the stored response. Reusing a key with a
+   different body is refused.
+6. **Services**: every query goes through `scoped(query, model, ctx)`, so
+   rows belonging to another org or environment are never visible.
+   Cross-tenant access returns 404, and a test matrix covers every v2 route.
+7. **Audit**: sensitive actions write an append-only `AuditEvent` (actor,
+   org, action, target, request id).
+
+Errors use a single envelope:
+`{"error": {"code", "message", "details?", "request_id"}}`.
+
+## Money
+
+- **Ledger.** Amounts are integer minor units, never floats. A
+  `JournalEntry` has balanced `Posting`s, and posted rows are immutable (an
+  ORM flush guard rejects updates and deletes). Corrections are reversal
+  entries. Each wallet's balance is a projection of its postings, and
+  `flask ledger verify` (also shown in `/system/status`) recomputes them
+  and reports any drift.
+- **Payments.** A state machine:
+  `created → processing → succeeded/failed`, plus `requires_review`,
+  `refunded`, `partially_refunded` and `reversed`. Each type (deposit,
+  withdrawal, transfer, refund) posts a fixed journal template.
+  Withdrawals and transfers that are under review hold their funds in a
+  held-funds account until someone approves or blocks them.
+- **Providers.** A `PaymentProvider` interface. `sandbox` is deterministic
+  and always labelled simulated. The `stripe` adapter exists but has not
+  been exercised against live Stripe. Inbound webhooks are
+  signature-verified, de-duplicated, and tolerate events arriving out of
+  order.
+- **Reconciliation.** Each run compares provider records with payments and
+  flags mismatches, entries missing on one side, and stale payments.
+
+## Fraud
+
+`DefaultScreener` runs before any money moves.
+
+- **Rules.** Amount z-score against the wallet's history, velocity, new
+  device or IP, a device shared between customers, fan-in, and first
+  withdrawal. Each hit carries a code, points and a plain-language detail.
+- **Model.** Used only when an approved model is active. Amounts are sent
+  in major units. A model trained only on synthetic data is capped below
+  the block threshold, so on its own it can send a payment to review but
+  never block it.
+- **Bands.** A score of 75 or more blocks; 40 or more sends to review.
+  Every decision is stored with its features, rule hits, model version and
+  latency.
+- **Analyst actions.** Approve, block, escalate and label are audited.
+- **Case graph.** Built with NetworkX from payments, wallets, devices and
+  IPs.
+- **Model releases.** A release moves from candidate to approved to
+  active. It needs a report, and the approver must not be the person who
+  trained it.
+
+## Compliance
+
+Sanctions/PEP screening sits behind a `ScreeningProvider` interface. The
+only provider that ships is `SimulatedScreeningProvider`, which checks a
+fictional watchlist; every result it returns carries `simulated: true`, and
+the console shows a SIMULATED banner. Production startup refuses to run
+with a simulated provider or with `SANCTIONS_MOCK_MODE` on. Possible
+matches open compliance cases, whose status changes are audited.
+
+## Workflows and jobs
+
+- **Jobs.** A database queue (`jobs` table) with lease-based claiming,
+  exponential backoff `min(2^n·base, 300)s`, and dead letters after
+  `max_attempts`. Run them with `flask worker` (or `--once`).
+- **Workflows.** A workflow is a definition with a mutable draft graph;
+  publishing it creates an immutable `WorkflowVersion`. Node types are
+  trigger, condition, set, delay, approval, http_request, payment, notify
+  and end.
+- **Expressions.** A safe AST evaluator: no calls apart from `decimal()`,
+  no access to private attributes, and no repetition operators.
+- **Payment nodes.** These call `PaymentService` with a required per-run
+  `max_amount`, so screening, limits, the ledger and idempotency apply
+  exactly as they do to API payments.
+- **HTTP nodes.** HTTPS only, and the host must be on
+  `WORKFLOW_HTTP_ALLOWLIST`.
+- **Approvals.** Four-eyes: the person who started a run can't approve it.
+- **Simulate mode.** Evaluates every step without moving money or sending
+  anything.
+
+## Developer platform
+
+- **Outbound webhooks.** Each domain event is written to an outbox row in
+  the same transaction as the change that caused it. A job delivers it,
+  signed with `Flowlet-Signature: t=…,v1=HMAC-SHA256`, retrying with
+  backoff. Deliveries can be replayed. Private and internal target
+  addresses are refused.
+- **Event log and usage.** There's an event log and daily usage counters.
+- **OpenAPI.** `/api/v2/openapi.json` is generated from the live URL map.
+- **Status endpoints.** `/system/health` is public. `/system/status`
+  reports jobs, deliveries, ledger health, the fraud model, providers and
+  API latency.
+
+## Console (web-frontend)
+
+`/app/*` is lazy-loaded per screen, and every view reads `/api/v2`:
+
+- overview
+- payments and payment trace
+- accounts
+- ledger
+- reconciliation
+- fraud queue and investigation graph (React Flow)
+- compliance
+- workflow designer (React Flow) and run traces
+- developers (keys, webhooks, deliveries, events, API reference)
+- organization (members, audit)
+- system
+
+Other features:
+
+- dark and light themes
+- a sandbox ribbon in the sandbox environment
+- a ⌘K command bar (`/search`)
+- a lookup-only assistant (`/assistant/ask`) that answers from records and
+  cites its sources; it does not generate text
+- navigation that adapts to the user's role
+
+The old consumer screens and the offline demo login have been removed, and
+their routes now redirect into the console.
+
+## Operations
+
+| Concern | Mechanism |
+|---|---|
+| Schema | Alembic (`flask db upgrade`); production sets `AUTO_CREATE_TABLES = False` |
+| Seed data | `flask seed-sandbox --email you@example.test` (through the normal services, sandbox only) |
+| Background work | `flask worker` |
+| CORS | `CORS_ORIGINS` allowlist; production requires explicit `https://` origins |
+| Logs | `MaskingFilter` redacts emails, card numbers, IBANs, bearer tokens, API keys and secrets |
+| Smoke test | `python3 scripts/e2e_smoke.py http://localhost:8000` |
+
+## Not built
+
+- Postgres row-level security (planned for Release 2).
+- A real KYC or sanctions provider, and card issuing.
+- Live Stripe verification; published SDKs.
+- Kubernetes/Helm deployment for the new processes (the existing infra
+  folder hasn't been updated).
+- Training the ML fraud model on real data.
